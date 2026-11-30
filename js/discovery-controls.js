@@ -10,7 +10,7 @@ import {
 import { hideDialog, showDialog } from './motion.js';
 import { icon } from './views.js';
 
-const ranges = { year: 'Release year', rating: 'Rating', added: 'Added' };
+const ranges = { year: 'Release year', rating: 'Rating', added: 'Added', watched: 'Watched' };
 const byId = (id) => document.getElementById(id);
 function makeButton(label) {
   const b = document.createElement('button');

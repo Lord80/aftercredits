@@ -25,7 +25,7 @@ import {
   statistic,
 } from './motion.js';
 import { backupStatus, reminderDue, STATUS_KEY } from './vault-status.js';
-import { indexCollection, runQuery } from './discovery.js';
+import { defaults, indexCollection, runQuery } from './discovery.js';
 import { loadPreferences, persistPreferences } from './discovery-preferences.js';
 import { setupDiscovery } from './discovery-controls.js';
 import { createLibrary, pageSizes } from './library.js';
@@ -591,6 +591,43 @@ document.querySelector('.projector').addEventListener('keydown', (event) => {
 const ambient = setupAtmosphere();
 refresh(await initialize());
 entrance();
+
+let insightsPanel;
+const insightsButton = byId('insights-open');
+insightsButton.onclick = async () => {
+  if (insightsButton.disabled) return;
+  insightsButton.disabled = true;
+  try {
+    insightsPanel ??= await import('./insights/panel.js');
+    await insightsPanel.openInsights(
+      insightsButton,
+      () => snapshot().items,
+      (filter, media, targetShelf = 'watched') => {
+        shelf = targetShelf;
+        for (const type of ['movie', 'tv']) queries()[type] = { ...defaults(), ...filter };
+        groupShelf();
+        section =
+          media === 'all'
+            ? runQuery(groups.movie, queries().movie).length
+              ? 'movie'
+              : 'tv'
+            : media;
+        page = 0;
+        persistPreferences(prefs);
+        render();
+        const heading = byId('collection-title');
+        heading.tabIndex = -1;
+        heading.focus({ preventScroll: true });
+        heading.scrollIntoView({ block: 'start' });
+      }
+    );
+  } catch {
+    feedback('Insights could not open. Please try again.');
+  } finally {
+    insightsButton.disabled = false;
+  }
+};
+window.addEventListener('archive-updated', () => insightsPanel?.updateInsights());
 
 const accountButton = byId('account-open');
 function accountLabel() {

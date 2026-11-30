@@ -109,6 +109,8 @@ def button(page, name):
 
 
 def account(page):
+    # Scope reloads can expose DOM before async application initialization finishes.
+    page.wait_for_function("typeof document.querySelector('#account-open')?.onclick === 'function'")
     if not page.locator("#account-dialog").is_visible():
         page.locator("#account-open").click()
     expect(page.locator("#account-dialog")).to_be_visible()

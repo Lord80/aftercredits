@@ -7,7 +7,7 @@ const scope = self.registration.scope;
 const cachePrefix = 'aftercredits-shell:' + scope + ':';
 const cacheName =
   cachePrefix +
-  '4b-journal.1:' +
+  '4c-insights.1:' +
   projectUrl +
   ':' +
   publishableKey +
@@ -30,8 +30,12 @@ const paths = [
   './css/discovery.css',
   './css/account.css',
   './css/journal.css',
+  './css/insights.css',
   ...[
     'app',
+    'insights/engine',
+    'insights/panel',
+    'insights/share',
     'account-config',
     'journal',
     'journal-config',

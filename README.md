@@ -10,7 +10,9 @@ Choose **Account** next to the totals to sign in and open your private collectio
 
 The **Data & backup** shortcut opens the same window. Download a complete JSON backup or preview a file before adding its titles. Advanced options include CSV and recovery history. Replacing a collection requires a download of the current archive and explicit confirmation. Keep your backup file outside this browser. [Backup file specification](docs/phase-3a/) · [Private cloud setup](docs/phase-3b/)
 
-Phase 4B adds **Watchlist**, **Hall of Fame**, private notes, viewing dates and **Tonight’s Pick**. The implementation ships behind a disabled rollout flag until migration 002 and the compatible frontend are ready. Follow the staged activation instructions before enabling journal writes. [Personal cinema journal, captures and rollout guide](docs/phase-4b/)
+Phase 4B adds **Watchlist**, **Hall of Fame**, private notes, viewing dates and **Tonight’s Pick**. The configured deployment enables these features with migration 002. New deployments must follow the staged activation instructions before enabling journal writes. [Personal cinema journal, captures and rollout guide](docs/phase-4b/)
+
+**Insights** brings Cinema DNA, viewing facts and a cinematic Wrapped into one private, offline-capable experience. Explore genre frequency versus personal ratings, open matching collection filters, choose an actual viewing period and download an aggregate share card. [Insights guide, captures and measurements](docs/phase-4c/)
 
 ## What works
 

@@ -20,9 +20,10 @@ export function readQuery(raw = {}) {
   for (const edge of ['From', 'To']) {
     if (/^\d{4}$/.test(raw['year' + edge])) result['year' + edge] = String(raw['year' + edge]);
     if (validRating(raw['rating' + edge])) result['rating' + edge] = raw['rating' + edge];
-    if (validDate(raw['added' + edge], true)) result['added' + edge] = raw['added' + edge];
+    for (const field of ['added', 'watched'])
+      if (validDate(raw[field + edge], true)) result[field + edge] = raw[field + edge];
   }
-  for (const k of ['year', 'rating', 'added'])
+  for (const k of ['year', 'rating', 'added', 'watched'])
     if (result[k + 'From'] && result[k + 'To'] && result[k + 'From'] > result[k + 'To'])
       result[k + 'From'] = result[k + 'To'] = '';
   return result;
