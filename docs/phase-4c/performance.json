@@ -1,0 +1,146 @@
+{
+  "measured_on": "2026-11-30",
+  "baseline_commit": "d27f5d1",
+  "discovery": {
+    "chromium": "156.0.8078.79",
+    "runs": {
+      "phase_4b_d27f5d1": [
+        {
+          "ready_ms": 69.7,
+          "search_ms": 10.7,
+          "cards": 72,
+          "result_elements": 1801
+        },
+        {
+          "ready_ms": 62.4,
+          "search_ms": 6.5,
+          "cards": 72,
+          "result_elements": 1801
+        },
+        {
+          "ready_ms": 62.3,
+          "search_ms": 7.8,
+          "cards": 72,
+          "result_elements": 1801
+        },
+        {
+          "ready_ms": 49.3,
+          "search_ms": 6.1,
+          "cards": 72,
+          "result_elements": 1801
+        },
+        {
+          "ready_ms": 70.6,
+          "search_ms": 13.1,
+          "cards": 72,
+          "result_elements": 1801
+        }
+      ],
+      "phase_4c": [
+        {
+          "ready_ms": 69,
+          "search_ms": 7.4,
+          "cards": 72,
+          "result_elements": 1801
+        },
+        {
+          "ready_ms": 65.1,
+          "search_ms": 7.2,
+          "cards": 72,
+          "result_elements": 1801
+        },
+        {
+          "ready_ms": 53.1,
+          "search_ms": 7.3,
+          "cards": 72,
+          "result_elements": 1801
+        },
+        {
+          "ready_ms": 64.9,
+          "search_ms": 10,
+          "cards": 72,
+          "result_elements": 1801
+        },
+        {
+          "ready_ms": 78,
+          "search_ms": 6.8,
+          "cards": 72,
+          "result_elements": 1801
+        }
+      ]
+    },
+    "medians": {
+      "phase_4b_d27f5d1": {
+        "ready_ms": 62.4,
+        "search_ms": 7.8,
+        "cards": 72,
+        "result_elements": 1801
+      },
+      "phase_4c": {
+        "ready_ms": 65.1,
+        "search_ms": 7.3,
+        "cards": 72,
+        "result_elements": 1801
+      }
+    },
+    "method": "Five alternating fresh-context runs per revision, Chromium on localhost, 1152x760, reduced motion, same 1,000 watched legacy records and activated journal configuration. Ready is reload navigation to first result count. Search includes result update and forced layout. No CPU/network throttling."
+  },
+  "insights": {
+    "chromium": "156.0.8078.79",
+    "method": "Five fresh contexts, localhost, 1440x960, reduced motion, 1000 watched fixtures, no remote requests. First-open includes lazy module/CSS loading and forced layout.",
+    "runs": [
+      {
+        "first_open_ms": 86.7,
+        "derive_ms": 21,
+        "insight_elements": 102
+      },
+      {
+        "first_open_ms": 80,
+        "derive_ms": 24.1,
+        "insight_elements": 102
+      },
+      {
+        "first_open_ms": 78.4,
+        "derive_ms": 31.6,
+        "insight_elements": 102
+      },
+      {
+        "first_open_ms": 79.2,
+        "derive_ms": 28.7,
+        "insight_elements": 102
+      },
+      {
+        "first_open_ms": 74.8,
+        "derive_ms": 24.3,
+        "insight_elements": 102
+      }
+    ],
+    "medians": {
+      "first_open_ms": 79.2,
+      "derive_ms": 24.3,
+      "insight_elements": 102
+    }
+  },
+  "new_source_sizes": {
+    "js/insights/engine.js": {
+      "bytes": 10287,
+      "gzip_bytes": 3474
+    },
+    "js/insights/panel.js": {
+      "bytes": 21520,
+      "gzip_bytes": 6851
+    },
+    "js/insights/share.js": {
+      "bytes": 3732,
+      "gzip_bytes": 1696
+    },
+    "css/insights.css": {
+      "bytes": 12025,
+      "gzip_bytes": 3138
+    }
+  },
+  "commands": [
+    "python3 tests/discovery_perf.py BASELINE_URL CURRENT_URL",
+    "python3 tests/insights_perf.py"
+  ]
+}

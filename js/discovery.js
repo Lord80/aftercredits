@@ -14,6 +14,8 @@ export const defaults = () => ({
   yearTo: '',
   ratingFrom: '',
   ratingTo: '',
+  watchedFrom: '',
+  watchedTo: '',
   addedFrom: '',
   addedTo: '',
   source: '',
@@ -98,6 +100,9 @@ function indexed(entry) {
     missing,
     titles,
     added,
+    watchedDay: validDate(entry.cinemaJournal?.watchedOn, true)
+      ? entry.cinemaJournal.watchedOn
+      : '',
     addedDay: added === null ? '' : new Date(added).toISOString().slice(0, 10),
   };
   index.set(entry, row);
@@ -205,7 +210,8 @@ export function runQuery(rows, state) {
     if (
       !inRange(r.year, state.yearFrom, state.yearTo) ||
       !inRange(r.entry.rating, state.ratingFrom, state.ratingTo) ||
-      !inRange(r.addedDay, state.addedFrom, state.addedTo)
+      !inRange(r.addedDay, state.addedFrom, state.addedTo) ||
+      !inRange(r.watchedDay, state.watchedFrom, state.watchedTo)
     )
       return false;
     if (tokens.length) {

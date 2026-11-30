@@ -366,6 +366,51 @@ body[data-shelf='favorites'] .library-card {
   }
 }
 
-body[data-shelf='planned'] :is(#discovery-rating, [data-preset='highest']) {
+body[data-shelf='planned'] :is(#discovery-rating, #discovery-watched, [data-preset='highest']) {
   display: none;
+}
+
+#insights-open {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid #effbf2;
+  border-radius: 24px;
+  background: #e5f0e9db;
+  color: #234952;
+  font-size: 12px;
+  box-shadow:
+    inset 0 1px white,
+    0 3px 12px #1e44451a;
+}
+#insights-open .icon {
+  width: 18px;
+  height: 18px;
+}
+@media (max-width: 620px) {
+  #insights-open {
+    padding: 9px;
+    min-width: 38px;
+  }
+  #insights-open span {
+    display: none;
+  }
+}
+@media (max-width: 430px) {
+  .header-inner .brand-lettering {
+    display: none;
+  }
+}
+#editor[data-short] #watch-destination {
+  padding: 0 4px;
+  gap: 4px 12px;
+}
+#editor[data-short] #watch-destination label {
+  min-height: 30px;
+  font-size: 12px;
+}
+#editor[data-short] .catalog-column {
+  padding-top: 12px;
 }

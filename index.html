@@ -36,6 +36,11 @@
   </head>
   <body>
     <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <symbol id="insights-icon" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="8" />
+        <path d="M4 12h16M12 4v16M7 7l10 10" />
+        <circle cx="15" cy="8" r="2" />
+      </symbol>
       <symbol id="journal" viewBox="0 0 24 24">
         <path
           d="M3 4.5c3.6-.8 6.3-.2 9 1.7 2.8-1.9 5.5-2.5 9-1.7v14c-3.5-.8-6.2-.2-9 1.5-2.7-1.7-5.4-2.3-9-1.5ZM12 6.2V20"
@@ -145,6 +150,15 @@
             <span>Avg. rating</span>
           </div>
         </div>
+        <button
+          type="button"
+          id="insights-open"
+          aria-label="Insights"
+          aria-haspopup="dialog"
+          aria-controls="insights-dialog"
+        >
+          <svg class="icon" aria-hidden="true"><use href="#insights-icon" /></svg><span>Insights</span>
+        </button>
         <button type="button" id="account-open" aria-haspopup="dialog" aria-controls="account-dialog" aria-label="Account" title="Account">
           <svg class="icon" aria-hidden="true"><use href="#person" /></svg>
           <span>Account</span>
@@ -440,6 +454,13 @@
                   step="0.5"
                   placeholder="10"
               /></label>
+            </div>
+          </fieldset>
+          <fieldset id="discovery-watched">
+            <legend>Date watched</legend>
+            <div class="filter-fields">
+              <label>From<input name="watchedFrom" type="date" min="0001-01-01" max="9999-12-31" /></label>
+              <label>Through<input name="watchedTo" type="date" min="0001-01-01" max="9999-12-31" /></label>
             </div>
           </fieldset>
           <fieldset>
