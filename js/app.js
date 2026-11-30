@@ -1,5 +1,15 @@
 import { owner, configured, reloadScope, session, sessionKey } from './cloud/scope.js';
-import { changeMovie, snapshot, STORAGE_KEY, initialize, LEGACY_KEY } from './collection.js';
+import { setupJournalLeaf } from './journal.js';
+import { setupTonight } from './tonight.js';
+import { planned, favorite } from './validation.js';
+import {
+  changeMovie,
+  journalReady,
+  snapshot,
+  STORAGE_KEY,
+  initialize,
+  LEGACY_KEY,
+} from './collection.js';
 import {
   entrance,
   editedFrame,
@@ -41,6 +51,38 @@ const rating = byId('rating');
 const formError = byId('form-error');
 let movies = [];
 let section = 'movie';
+let shelf = 'watched',
+  index = indexCollection([]),
+  watchedCount = { movie: 0, tv: 0 },
+  duplicateId;
+const queries = () => (shelf === 'watched' ? prefs : prefs.shelves[shelf]);
+function groupShelf() {
+  const include =
+    shelf === 'planned' ? planned : shelf === 'favorites' ? favorite : (e) => !planned(e);
+  for (const type of ['movie', 'tv']) {
+    groups[type] = index[type].filter((row) => include(row.entry));
+    groupEntries[type] = groups[type].map((row) => row.entry);
+  }
+}
+function switchShelf(next) {
+  shelf = next;
+  page = 0;
+  groupShelf();
+  render();
+}
+const showLeaf = setupJournalLeaf((id) => {
+  refresh();
+  const record = records.get(id)?.item;
+  if (record && byId('detail-dialog').open && subject === id) {
+    originalEntry = record;
+    presentDetails(byId('detail-dialog'), record);
+  }
+  return record;
+});
+const drawPick = setupTonight(
+  () => movies,
+  (e, button) => openPanel('details', e, button)
+);
 let subject = null;
 let originalEntry;
 let opener = null;
@@ -54,10 +96,10 @@ let groups = indexCollection([]),
   page = 0;
 let lastGroup, lastQuery;
 const controls = setupDiscovery({
-  getState: () => prefs[section],
+  getState: () => queries()[section],
   getRows: () => groups[section],
   update(state) {
-    prefs[section] = state;
+    queries()[section] = state;
     page = 0;
     persistPreferences(prefs);
     render();
@@ -73,7 +115,15 @@ let drawing = false;
 function drawPage() {
   drawing = true;
   try {
-    drawLibrary(selected, prefs.layout, page, groups[section].length, section);
+    drawLibrary(
+      selected,
+      prefs.layout,
+      page,
+      groups[section].length,
+      section,
+      shelf,
+      journalReady()
+    );
   } finally {
     drawing = false;
   }
@@ -116,24 +166,40 @@ function refresh(state = snapshot()) {
   });
   records = next;
   if (previous.length !== movies.length || movies.some((entry, i) => entry !== previous[i])) {
-    groups = indexCollection(movies);
-    groupEntries = { movie: groups.movie.map((r) => r.entry), tv: groups.tv.map((r) => r.entry) };
+    index = indexCollection(movies);
+    groupShelf();
   }
   byId('storage-note').textContent = state.notice;
   byId('storage-note').hidden = !state.notice;
-  statistic(byId('total'), movies.length, (n) => String(Math.round(n)).padStart(2, '0'));
-  const mean = movies.length
-    ? movies.reduce((sum, film) => sum + film.rating, 0) / movies.length
+  const watched = movies.filter((e) => !planned(e));
+  watchedCount.movie = watched.filter((e) => e.mediaType === 'movie').length;
+  watchedCount.tv = watched.length - watchedCount.movie;
+  statistic(byId('total'), watched.length, (n) => String(Math.round(n)).padStart(2, '0'));
+  const mean = watched.length
+    ? watched.reduce((sum, film) => sum + film.rating, 0) / watched.length
     : null;
   statistic(byId('average'), mean, (n) => (n === null ? '—' : n.toFixed(1)));
-  byId('movie-count').textContent = groups.movie.length;
-  byId('tv-count').textContent = groups.tv.length;
+  drawPick();
   window.dispatchEvent(new Event('archive-updated'));
   render();
 }
 
 function render() {
   cancelAnimationFrame(renderFrame);
+  document.body.dataset.shelf = shelf;
+  byId('journal-shelves').hidden = !journalReady() && !movies.some((e) => e.cinemaJournal);
+  byId('tonight-open').hidden = shelf !== 'planned';
+  for (const btn of document.querySelectorAll('.shelf-tabs button'))
+    btn.setAttribute('aria-pressed', String(btn.dataset.shelf === shelf));
+  byId('collection-title').textContent = {
+    watched: 'My collection',
+    planned: 'Your next screening',
+    favorites: 'Hall of Fame',
+  }[shelf];
+  byId('movie-count').textContent = groups.movie.length;
+  byId('tv-count').textContent = groups.tv.length;
+  for (const value of ['highest', 'lowest'])
+    order.querySelector('option[value="' + value + '"]').disabled = shelf === 'planned';
   controls.sync();
   document.body.dataset.currentSection = section;
   document.body.dataset.browse = prefs.layout;
@@ -170,9 +236,9 @@ function render() {
       );
     }
   }
-  if (groups[section] !== lastGroup || prefs[section] !== lastQuery) {
+  if (groups[section] !== lastGroup || queries()[section] !== lastQuery) {
     lastGroup = groups[section];
-    lastQuery = prefs[section];
+    lastQuery = queries()[section];
     selected = runQuery(lastGroup, lastQuery);
   }
   page = Math.max(0, Math.min(page, Math.ceil(selected.length / pageSizes[prefs.layout]) - 1));
@@ -222,6 +288,7 @@ function openPanel(action, film, button) {
     const dialog = byId('detail-dialog');
     button.setAttribute('aria-expanded', 'true');
     presentDetails(dialog, film);
+    showLeaf(film);
     showDialog(dialog, button, film.id);
     dialog.querySelector('.detail-close').focus({ preventScroll: true });
     return;
@@ -233,6 +300,14 @@ function openPanel(action, film, button) {
     byId('keep').focus();
     return;
   }
+  duplicateId = null;
+  byId('open-duplicate').hidden = true;
+  const later = film ? planned(film) : journalReady() && shelf === 'planned';
+  editor.querySelector(
+    '[name="destination"][value="' + (later ? 'planned' : 'watched') + '"]'
+  ).checked = true;
+  byId('watch-destination').hidden = !!film || !journalReady();
+  syncDestination();
   byId('editor-heading').textContent = film ? 'Edit title' : 'Add a title';
   byId('save').textContent = film ? 'Save changes' : 'Save title';
   title.value = film?.title || '';
@@ -246,6 +321,36 @@ function openPanel(action, film, button) {
   focusPicker();
 }
 
+function isLater() {
+  return editor.querySelector('[name="destination"]:checked').value === 'planned';
+}
+function syncDestination() {
+  const later = isLater();
+  editor.querySelector('.rating-bay').hidden = later;
+  editor.querySelector('.future-ticket').hidden = !later;
+}
+byId('watch-destination').onchange = syncDestination;
+function clearDuplicate() {
+  duplicateId = null;
+  byId('open-duplicate').hidden = true;
+}
+editor.addEventListener('input', clearDuplicate);
+editor.addEventListener('click', (event) => {
+  if (event.target.closest('#matches, #picked, #manual-mode, #lookup-mode')) clearDuplicate();
+});
+byId('open-duplicate').onclick = async () => {
+  if (busy) return;
+  busy = true;
+  try {
+    const id = duplicateId,
+      caller = opener;
+    await closePanel(editor);
+    const entry = snapshot().items.find((e) => e.id === id);
+    if (entry) openPanel('details', entry, caller);
+  } finally {
+    busy = false;
+  }
+};
 async function closePanel(dialog, updateCollection) {
   if (dialog === editor) stopPicker();
   const previousCard = opener?.closest('[data-film]');
@@ -304,13 +409,15 @@ async function submit(event) {
       id: subject,
       originalEntry,
       ...picked,
-      rating: rating.valueAsNumber,
+      rating: isLater() ? null : rating.valueAsNumber,
+      ...(!deleting && !subject && isLater() ? { journal: { status: 'planned' } } : {}),
     });
     await closePanel(dialog, () => {
       if (deleting) removeFrame(opener?.closest('[data-film]'));
       else {
         section = picked.mediaType;
         if (action === 'add') {
+          shelf = isLater() ? 'planned' : 'watched';
           rememberFrame(section, savedId);
           prefs.frames[section] = savedId;
           persistPreferences(prefs);
@@ -327,6 +434,8 @@ async function submit(event) {
     );
   } catch (error) {
     if (!deleting) {
+      duplicateId = error.duplicateId;
+      byId('open-duplicate').hidden = !duplicateId;
       formError.textContent = error.message;
       const field = byId('catalog-panel').hidden
         ? title
@@ -343,9 +452,14 @@ async function submit(event) {
   }
 }
 
-document.addEventListener('click', (event) => {
+document.addEventListener('click', async (event) => {
   const button = event.target.closest('button');
   if (!button || busy) return;
+  if (button.dataset.shelf) {
+    switchShelf(button.dataset.shelf);
+    if (!button.isConnected) document.querySelector('.shelf-tabs [aria-pressed=true]').focus();
+    return;
+  }
   if (button.dataset.section) {
     section = button.dataset.section;
     page = 0;
@@ -364,6 +478,24 @@ document.addEventListener('click', (event) => {
   if (button.dataset.action) {
     const film = movies.find((item) => item.id === button.closest('[data-film]').dataset.film);
     if (film) {
+      if (button.dataset.action === 'favorite') {
+        try {
+          await changeMovie({
+            id: film.id,
+            originalEntry: film,
+            journal: { favorite: !favorite(film) },
+          });
+          refresh();
+          feedback(favorite(film) ? 'Removed from Hall of Fame.' : 'Added to Hall of Fame.');
+          if (!document.activeElement.closest('button'))
+            document
+              .querySelector('.shelf-tabs [aria-pressed=true]')
+              .focus({ preventScroll: true });
+        } catch (error) {
+          feedback(error.message);
+        }
+        return;
+      }
       if (prefs.layout === 'screening' && button.dataset.action === 'details') cueFrame(film.id);
       openPanel(button.dataset.action, film, button);
     }
@@ -395,7 +527,7 @@ title.addEventListener('input', () => {
   title.removeAttribute('aria-invalid');
 });
 query.addEventListener('input', () => {
-  prefs[section] = { ...prefs[section], query: query.value };
+  queries()[section] = { ...queries()[section], query: query.value };
   page = 0;
   persistPreferences(prefs);
   cancelAnimationFrame(renderFrame);
@@ -414,7 +546,15 @@ function setSort(type, sort) {
   persistPreferences(prefs);
   render();
 }
-order.addEventListener('change', () => setSort(section, order.value));
+order.addEventListener('change', () => {
+  if (shelf === 'watched') setSort(section, order.value);
+  else {
+    queries()[section] = { ...queries()[section], sort: order.value };
+    page = 0;
+    persistPreferences(prefs);
+    render();
+  }
+});
 window.addEventListener('storage', (event) => {
   if (event.key === STATUS_KEY) updateVaultControl();
   if (event.key === STORAGE_KEY || event.key === LEGACY_KEY || event.key === null) refresh();
@@ -472,7 +612,7 @@ async function openAccount(
       prefs,
       setLayout,
       setSort,
-      counts: () => ({ movie: groups.movie.length, tv: groups.tv.length }),
+      counts: () => watchedCount,
       storageNotice: () => byId('storage-note').textContent,
     });
   } catch {

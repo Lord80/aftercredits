@@ -1,0 +1,371 @@
+/* Journal shelves share the chrome of the screening room. The pick and the
+   personal entry use the printed paper and brushed ink of a cinema ticket. */
+#journal-shelves {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 2.5% 4px;
+}
+.shelf-tabs {
+  display: inline-flex;
+  padding: 3px;
+  gap: 2px;
+  border: 1px solid #edf9f6;
+  border-radius: 10px;
+  background: #e3efeddd;
+  box-shadow:
+    inset 0 1px white,
+    0 4px 14px #26485724;
+}
+.shelf-tabs button,
+#tonight-open {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 8px 13px;
+  border-radius: 7px;
+  background: transparent;
+  color: #294952;
+  font:
+    600 13px/1.3 'DM Sans',
+    sans-serif;
+}
+.shelf-tabs .icon,
+#tonight-open .icon,
+.journal-heart .icon {
+  width: 17px;
+  height: 17px;
+}
+.shelf-tabs button[aria-pressed='true'] {
+  background: #234954;
+  color: #fcf6e9;
+  box-shadow: inset 0 1px #8da6a6;
+}
+#tonight-open {
+  border: 1px solid #aec2bd;
+  border-right: 3px double #78968f;
+  background: #fcf5e6f0;
+  box-shadow: 0 3px 12px #1c41442a;
+}
+#tonight-open .icon {
+  color: #985638;
+}
+.journal-heart {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  background: #f2f7efe8;
+  border: 1px solid #b9c9c5;
+  border-radius: 50%;
+  color: #405d62;
+}
+.journal-heart[aria-pressed='true'] {
+  color: #8a443a;
+  background: #fff2eb;
+}
+.journal-heart[aria-pressed='true'] .icon {
+  fill: currentColor;
+}
+.library-card,
+.poster-card {
+  position: relative;
+}
+.card-heart {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 1;
+  box-shadow: 0 2px 6px #17364230;
+}
+.poster-card .card-heart {
+  width: 29px;
+  height: 29px;
+  left: 4px;
+  top: 4px;
+}
+body[data-shelf='favorites'] .archive-head h2 {
+  font-style: italic;
+}
+body[data-shelf='favorites'] .library-card {
+  border-top: 2px solid #ba866c;
+}
+#watch-destination {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  padding: 9px 18px;
+  margin: 0;
+  border: 0;
+  border-bottom: 1px solid var(--etch);
+  background: #edf4eead;
+}
+#watch-destination label {
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 13px;
+}
+#watch-destination input {
+  accent-color: #295964;
+}
+.future-ticket {
+  align-self: center;
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  color: #faf5e7;
+  background: linear-gradient(125deg, #153f4ef5, #416765eb);
+  border: 1px solid #e1e3d3;
+  border-radius: 4px 16px 4px 16px;
+  box-shadow: 0 10px 28px #17353f38;
+  padding: clamp(20px, 4vw, 42px);
+  display: grid;
+  gap: 8px;
+}
+.future-ticket::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  inset: 6px;
+  border: 1px dashed #c5d6c880;
+  border-radius: inherit;
+}
+.future-ticket .icon {
+  width: 28px;
+  height: 28px;
+  color: #e9c4a2;
+}
+.future-ticket strong {
+  font: italic 400 clamp(30px, 4vw, 55px)/1.1 var(--serif);
+}
+.future-ticket span {
+  font: 12px/1.5 var(--mono);
+}
+#journal-leaf {
+  margin-top: 18px;
+  border-top: 1px solid #889e9e80;
+  padding: 16px 0 0;
+}
+#journal-leaf header,
+.leaf-actions,
+#tonight header,
+#tonight footer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+#journal-leaf header,
+#tonight header {
+  justify-content: space-between;
+}
+#leaf-title {
+  font: 400 31px/1.1 var(--serif);
+  margin: 0;
+}
+#viewed-date {
+  display: block;
+  color: #3a595f;
+  font: 12px/1.6 var(--mono);
+  margin-top: 8px;
+}
+#leaf-notes {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font:
+    400 clamp(17px, 2vw, 20px)/1.64 Georgia,
+    serif;
+  color: #243f48;
+  margin: 14px 0;
+  max-height: 36vh;
+  overflow: auto;
+}
+.leaf-actions {
+  margin-top: 10px;
+}
+#journal-form,
+.pick-controls {
+  display: grid;
+  gap: 12px;
+  margin-top: 14px;
+}
+:is(#journal-form, .pick-controls) label {
+  display: grid;
+  gap: 5px;
+  font:
+    600 13px/1.4 'DM Sans',
+    sans-serif;
+}
+#journal-form small {
+  display: contents;
+  font-weight: 400;
+}
+:is(#journal-form, .pick-controls) :is(input, textarea, select) {
+  min-width: 0;
+  width: 100%;
+  font:
+    400 16px/1.45 'DM Sans',
+    sans-serif;
+  color: #24454f;
+  background: #f5f9f3;
+  border: 1px solid #849fa1;
+  border-radius: 6px;
+  padding: 8px 11px;
+}
+#journal-form textarea {
+  resize: vertical;
+  min-height: 80px;
+}
+#leaf-message {
+  font-size: 13px;
+  margin: 10px 0 0;
+}
+#leaf-message:empty {
+  display: none;
+}
+#tonight {
+  width: min(740px, calc(100% - 28px));
+  margin: auto;
+  padding: clamp(20px, 4vw, 38px);
+  border-radius: 8px 28px 8px 28px;
+  background: linear-gradient(125deg, #fdf8eafa, #e1eeebf7 62%, #d4e3e3f5);
+}
+#tonight h2 {
+  margin: 0;
+  font: 400 clamp(40px, 6vw, 68px)/1 var(--serif);
+  letter-spacing: -0.045em;
+}
+#tonight h2 em {
+  color: #316168;
+}
+.pick-controls {
+  grid-template-columns: 1fr 1fr;
+  margin: 20px 0 15px;
+}
+.pick-window {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: clamp(15px, 3vw, 30px);
+  min-height: 175px;
+  padding: clamp(18px, 3.5vw, 32px);
+  color: #fff8e8;
+  background:
+    linear-gradient(100deg, #193d49f2, #1c404bc4),
+    url('../assets/images/street/plaza-portrait-compact.webp') center 60% / cover;
+  border-radius: 5px 12px 5px 12px;
+  border: 1px solid #f4f6e6;
+}
+.pick-window::before {
+  content: '';
+  border: 1px dashed #e0e9dc5e;
+  position: absolute;
+  inset: 5px;
+  pointer-events: none;
+  border-radius: inherit;
+}
+#pick-print {
+  width: clamp(92px, 24%, 154px);
+  flex: none;
+  transform: rotate(-2deg);
+  padding: 3px;
+  background: #f3e6cb;
+  box-shadow: 7px 11px 17px #102d3a6e;
+}
+#pick-print .artwork {
+  display: grid;
+  aspect-ratio: 2/3;
+  position: relative;
+  overflow: hidden;
+}
+.pick-caption {
+  min-width: 0;
+}
+#pick-caption {
+  font: 11px/1.5 var(--mono);
+  margin: 0 0 9px;
+  color: #d4e7e2;
+}
+#pick-title {
+  font: 400 clamp(29px, 4vw, 45px)/1.03 var(--serif);
+  letter-spacing: -0.025em;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+#pick-summary {
+  font-size: 14px;
+  line-height: 1.5;
+  margin: 10px 0 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+#tonight footer {
+  margin-top: 18px;
+}
+@media (max-width: 620px) {
+  #journal-shelves {
+    margin: 8px 0;
+  }
+  .shelf-tabs button {
+    padding: 8px;
+    min-height: 42px;
+  }
+  .future-ticket {
+    padding: 13px 19px;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+  }
+  .future-ticket span {
+    grid-column: 2;
+  }
+  .future-ticket strong {
+    font-size: 28px;
+  }
+  .card-heart {
+    min-width: 34px;
+    min-height: 34px;
+  }
+  #tonight {
+    width: calc(100% - 18px);
+    max-height: calc(100dvh - 18px);
+    padding: 19px 16px;
+  }
+  #tonight header .close-button {
+    position: static;
+  }
+  #tonight-open {
+    min-height: 42px;
+  }
+}
+@media (max-width: 370px) {
+  .shelf-tabs button {
+    font-size: 12px;
+    gap: 4px;
+  }
+  .shelf-tabs .icon {
+    width: 14px;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .shelf-tabs,
+  #tonight {
+    background: #e8f1ec;
+  }
+}
+
+body[data-shelf='planned'] :is(#discovery-rating, [data-preset='highest']) {
+  display: none;
+}

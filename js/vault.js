@@ -162,7 +162,12 @@ function compareRow(row) {
   }
   const local = guestReview ? 'Account' : 'Local',
     incoming = guestReview ? 'Guest' : 'File';
-  const describe = (e) => e.title + ' · ' + e.rating + '/10 · added ' + e.added;
+  const describe = (e) =>
+    e.title +
+    ' · ' +
+    (e.rating === null ? 'Watch later' : e.rating + '/10') +
+    ' · added ' +
+    e.added;
   box.append(
     node('p', local + ' · ' + describe(row.current)),
     node('p', incoming + ' · ' + describe(row.entry))

@@ -1,4 +1,4 @@
-import { snapshot, persistEntries, withLock } from './collection.js';
+import { journalReady, snapshot, persistEntries, withLock } from './collection.js';
 import { backupText, readBackup } from './backup.js';
 import { requireEntries } from './validation.js';
 import { mergedEntries, planImport } from './import-plan.js';
@@ -144,6 +144,13 @@ export function applyImport(
         throw new Error('Every entry must pass validation before import.');
       requireEntries(items);
       const incoming = requireEntries(preview.report.entries);
+      if (
+        !journalReady() &&
+        (incoming.some((e) => e.cinemaJournal) || items.some((e) => e.cinemaJournal))
+      )
+        throw new Error(
+          'Importing journal data requires the upgraded archive. Your collection is intact.'
+        );
       if (mode === 'restore' && recoveryDownloads.get(receipt) !== preview.base)
         throw new Error('Generate a recovery JSON of the current collection first.');
       const plan = planImport(items, incoming);

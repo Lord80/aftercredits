@@ -1,5 +1,5 @@
 """Exercise a previous release -> current service-worker upgrade on one disposable origin.
-Pass a checkout of the configured Phase 4A.1 release as the first argument.
+Pass a checkout of the configured Phase 4A.1 or 4A.2 release as the first argument.
 """
 
 import json
@@ -115,7 +115,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Fixture) as server, sync_playwright()
         const w=r.installing;if(!w)throw Error('No pending upgrade');
         w.onstatechange=()=>{if(w.state==='installed')resolve();if(w.state==='redundant')reject(Error('Install failed'))}
       })}""")
-    assert not page.locator("#center-nav").count()
+    assert not page.locator("#journal-shelves").count()
     observer = context.new_page()
     observer.goto(urlsplit_origin + "/upgrade-check.html")
     observer.evaluate(
@@ -167,7 +167,41 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Fixture) as server, sync_playwright()
     assert value["pending"][0]["entry"] == dict(entry, rating=8)
     assert value["rows"][0]["entry"] == dict(entry, rating=7) and not errors, errors
     expect(page.locator("#active-filters")).to_contain_text("Manual")
+    # A genuinely old frontend must protect bytes belonging to an upgraded archive.
+    release[0] = BASE
+    old = browser.new_context(reduced_motion="reduce", service_workers="block")
+    old.route("https://**", lambda r: r.abort())
+    old_page = old.new_page()
+    old_page.goto(url)
+    later = dict(entry, rating=None, cinemaJournal=dict(version=1, status="planned"))
+    guest_bytes = json.dumps(dict(version=3, entries=[later]))
+    old_page.evaluate("v=>localStorage.setItem('aftercredits.collection.v2',v)", guest_bytes)
+    old_page.reload()
+    expect(old_page.locator("#storage-note")).to_be_visible()
+    old_page.evaluate("""async()=>{
+      await (await import('./js/collection.js')).changeMovie({
+        title:'Old tab attempted edit',mediaType:'movie',rating:7
+      })
+    }""")
+    assert old_page.evaluate("localStorage.getItem('aftercredits.collection.v2')") == guest_bytes
+    upgraded_cache = dict(cache, version=2)
+    old_page.evaluate(
+        "([k,v])=>localStorage.setItem(k,v)",
+        [prefix + uid + ".archive", json.dumps(upgraded_cache)],
+    )
+    protected = old_page.evaluate(
+        """async key=>{
+      try {(await import('./js/cloud/cache.js')).cacheAt(key);return false}
+      catch {return true}
+    }""",
+        prefix + uid + ".archive",
+    )
+    assert protected
+    assert old_page.evaluate("k=>localStorage.getItem(k)", prefix + uid + ".archive") == json.dumps(
+        upgraded_cache
+    )
+    old.close()
     browser.close()
 print(
-    "Passed waiting-worker isolation, full shell upgrade, scoped offline reopening, filtering and queued rating edit."
+    "Passed waiting-worker isolation, full shell upgrade, scoped offline reopening, filtering, queued rating edit and old-client byte protection."
 )

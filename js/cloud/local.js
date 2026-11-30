@@ -6,11 +6,21 @@ function currentAccount() {
   assertScope();
   return cacheAt(accountKey(owner));
 }
+export function journalReady() {
+  try {
+    return currentAccount().version === 2;
+  } catch {
+    return false;
+  }
+}
 export function accountEntries() {
   return working(currentAccount());
 }
 export function saveAccountEntries(entries) {
-  const c = withEntries(currentAccount(), entries);
+  const before = currentAccount();
+  if (before.version === 1 && entries.some((e) => e.cinemaJournal))
+    throw new Error('Upgrade the private archive before saving journal entries.');
+  const c = withEntries(before, entries);
   try {
     localStorage.setItem(accountKey(owner), JSON.stringify(c));
   } catch (error) {

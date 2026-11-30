@@ -11,6 +11,28 @@ export const identity = (entry) =>
   ':' +
   (entry.tmdbId === null ? 'manual:' + titleKey(entry.title) : entry.tmdbId);
 
+export const planned = (e) => e.cinemaJournal?.status === 'planned';
+export const favorite = (e) => !planned(e) && e.cinemaJournal?.favorite === true;
+export const noteLimit = 12000;
+export function validJournal(entry) {
+  if (!('cinemaJournal' in entry)) return validRating(entry.rating);
+  const journal = entry.cinemaJournal;
+  if (!object(journal) || journal.version !== 1 || !['watched', 'planned'].includes(journal.status))
+    return false;
+  if (
+    'notes' in journal &&
+    (typeof journal.notes !== 'string' ||
+      journal.notes.length > noteLimit ||
+      /[\u0000\uD800-\uDFFF]/u.test(journal.notes))
+  )
+    return false;
+  if ('favorite' in journal && typeof journal.favorite !== 'boolean') return false;
+  if ('watchedOn' in journal && !validDate(journal.watchedOn, true)) return false;
+  return planned(entry)
+    ? entry.rating === null && !journal.favorite && !('watchedOn' in journal)
+    : validRating(entry.rating);
+}
+
 // Preserve the existing reader's compatibility with previously saved records.
 export function validEntry(entry) {
   return (
@@ -20,7 +42,7 @@ export function validEntry(entry) {
     typeof entry.title === 'string' &&
     cleanTitle(entry.title) &&
     validType(entry.mediaType) &&
-    validRating(entry.rating) &&
+    validJournal(entry) &&
     (entry.tmdbId === null || positiveId(entry.tmdbId)) &&
     typeof entry.added === 'string' &&
     Number.isFinite(Date.parse(entry.added))
@@ -147,7 +169,7 @@ export function inspectEntries(entries, legacy = false) {
       check(text(entry.title, 65536) && cleanTitle(entry.title), 'Invalid display title.');
       check(validType(entry.mediaType), 'Invalid media type.');
       check(entry.tmdbId === null || positiveId(entry.tmdbId), 'Invalid TMDB ID.');
-      check(validRating(entry.rating), 'Expected a rating from 1 to 10 in half steps.');
+      check(validJournal(entry), 'Invalid journal, viewing date or personal rating.');
       check(validDate(entry.added), 'Invalid date added.');
       validateMetadata(entry.metadata);
       const key = identity(entry);

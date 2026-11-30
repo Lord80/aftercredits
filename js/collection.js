@@ -1,7 +1,8 @@
 import {
   cleanTitle,
   equal,
-  validRating,
+  validJournal,
+  planned,
   validType,
   validEntry,
   legacyEntry,
@@ -11,7 +12,16 @@ import { noteChanges } from './vault-status.js';
 export { cleanTitle, titleKey, validRating, validType } from './validation.js';
 
 import { owner, accountKey, assertScope } from './cloud/scope.js';
+import { enableCinemaJournal } from './journal-config.js';
 let accountStore;
+let guestVersion = 2;
+export function journalReady() {
+  return (
+    enableCinemaJournal &&
+    Boolean(globalThis.navigator?.locks) &&
+    (!owner || accountStore?.journalReady())
+  );
+}
 export const STORAGE_KEY = owner ? accountKey(owner) : 'aftercredits.collection.v2';
 export const LEGACY_KEY = 'aftercredits.collection.v1';
 const temporary = 'Browser storage is unavailable. Changes will last for this tab session.';
@@ -49,7 +59,8 @@ function read() {
       entries = old.map(legacyEntry);
     } else {
       const data = JSON.parse(raw);
-      if (data?.version !== 2 || !Array.isArray(data.entries)) throw new Error();
+      if (![2, 3].includes(data?.version) || !Array.isArray(data.entries)) throw new Error();
+      guestVersion = data.version;
       entries = data.entries;
     }
     items = entries.filter(validEntry);
@@ -70,7 +81,14 @@ function read() {
 export function persistEntries(next) {
   assertScope();
   if (owner) accountStore.saveAccountEntries(next);
-  else localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 2, entries: next }));
+  else {
+    const hasJournal = next.some((e) => e.cinemaJournal);
+    if (hasJournal && guestVersion < 3 && !journalReady())
+      throw new Error('Upgrade the journal before saving these titles.');
+    const version = hasJournal ? 3 : guestVersion;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ version, entries: next }));
+    guestVersion = version;
+  }
 }
 function write(next, changes = 0) {
   if (owner) {
@@ -82,7 +100,7 @@ function write(next, changes = 0) {
   items = next;
   if (!memoryOnly) {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 2, entries: next }));
+      persistEntries(next);
       if (changes) noteChanges(changes);
     } catch {
       memoryOnly = true;
@@ -121,12 +139,21 @@ export function snapshot() {
   return { items, notice };
 }
 
-export function changeMovie({ action, id, title, rating, mediaType, match, originalEntry }) {
+export function changeMovie({
+  action,
+  id,
+  title,
+  rating,
+  mediaType,
+  match,
+  originalEntry,
+  journal,
+}) {
   return withLock(() => {
     read();
     const existing = items.find((entry) => entry.id === id);
     if (id && !existing) throw new Error('This entry has already been removed.');
-    if (owner && existing && originalEntry && !equal(existing, originalEntry))
+    if (existing && originalEntry && !equal(existing, originalEntry))
       throw new Error(
         'This title changed while it was open. Reopen it to review the latest version.'
       );
@@ -137,9 +164,11 @@ export function changeMovie({ action, id, title, rating, mediaType, match, origi
       );
       return;
     }
-    const cleaned = cleanTitle(title);
+    if (journal && !journalReady())
+      throw new Error('Journal changes are waiting for this archive to finish upgrading.');
+    const cleaned = title === undefined && existing ? existing.title : cleanTitle(title ?? '');
     if (!cleaned) throw new Error('Enter a title.');
-    if (!validRating(rating)) throw new Error('Choose a rating from 1 to 10 in half-point steps.');
+
     const type = existing?.mediaType ?? mediaType;
     const tmdbId = existing ? existing.tmdbId : (match?.tmdbId ?? null);
     if (
@@ -149,14 +178,38 @@ export function changeMovie({ action, id, title, rating, mediaType, match, origi
       throw new Error('Select a valid movie or TV series.');
     }
     const key = identity({ mediaType: type, tmdbId, title: cleaned });
-    const duplicate = items.some((entry) => entry.id !== id && identity(entry) === key);
-    if (duplicate) throw new Error('This title is already in this collection.');
+    const duplicate = items.find((entry) => entry.id !== id && identity(entry) === key);
+    if (duplicate) {
+      const error = new Error(
+        'This title is already in your ' +
+          (planned(duplicate) ? 'watchlist.' : 'watched collection.')
+      );
+      error.duplicateId = duplicate.id;
+      throw error;
+    }
+    const patch = { title: cleaned, rating: rating === undefined ? existing?.rating : rating };
+    if (journal) {
+      patch.cinemaJournal = {
+        version: 1,
+        status: 'watched',
+        ...existing?.cinemaJournal,
+        ...journal,
+      };
+      if (!patch.cinemaJournal.watchedOn) delete patch.cinemaJournal.watchedOn;
+      if (!patch.cinemaJournal.notes) delete patch.cinemaJournal.notes;
+    }
+    if (!validJournal({ ...existing, ...patch }))
+      throw new Error(
+        'Check the viewing date, note length and rating. Watched titles need a rating from 1 to 10 in half steps.'
+      );
     if (existing) {
-      if (existing.title !== cleaned || existing.rating !== rating)
+      const updated = { ...existing, ...patch };
+      if (!equal(existing, updated))
         write(
-          items.map((entry) => (entry.id === id ? { ...entry, title: cleaned, rating } : entry)),
+          items.map((entry) => (entry.id === id ? updated : entry)),
           1
         );
+      return id;
     } else {
       const newId =
         globalThis.crypto?.randomUUID?.() ??
@@ -168,8 +221,7 @@ export function changeMovie({ action, id, title, rating, mediaType, match, origi
             mediaType: type,
             tmdbId,
             metadata: match?.metadata ?? null,
-            title: cleaned,
-            rating,
+            ...patch,
             added: new Date().toISOString(),
           },
           ...items,

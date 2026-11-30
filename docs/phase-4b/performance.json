@@ -1,0 +1,85 @@
+{
+  "method": "tests/discovery_perf.py; five alternating localhost runs per revision; 1152x760; reduced motion; 1000 legacy watched titles; default disabled rollout flag; elapsed browser performance.now values, no network throttling",
+  "baseline_commit": "40392bf",
+  "chromium": "156.0.8078.79",
+  "runs": {
+    "phase4a2": [
+      {
+        "ready_ms": 64.8,
+        "search_ms": 9.9,
+        "cards": 72,
+        "result_elements": 1585
+      },
+      {
+        "ready_ms": 52.5,
+        "search_ms": 6.9,
+        "cards": 72,
+        "result_elements": 1585
+      },
+      {
+        "ready_ms": 67,
+        "search_ms": 7.8,
+        "cards": 72,
+        "result_elements": 1585
+      },
+      {
+        "ready_ms": 58.4,
+        "search_ms": 6.2,
+        "cards": 72,
+        "result_elements": 1585
+      },
+      {
+        "ready_ms": 49.9,
+        "search_ms": 6.2,
+        "cards": 72,
+        "result_elements": 1585
+      }
+    ],
+    "phase4b_staged": [
+      {
+        "ready_ms": 50,
+        "search_ms": 7.2,
+        "cards": 72,
+        "result_elements": 1585
+      },
+      {
+        "ready_ms": 51.1,
+        "search_ms": 7.7,
+        "cards": 72,
+        "result_elements": 1585
+      },
+      {
+        "ready_ms": 66.8,
+        "search_ms": 7.5,
+        "cards": 72,
+        "result_elements": 1585
+      },
+      {
+        "ready_ms": 67.3,
+        "search_ms": 7.5,
+        "cards": 72,
+        "result_elements": 1585
+      },
+      {
+        "ready_ms": 43.7,
+        "search_ms": 6.6,
+        "cards": 72,
+        "result_elements": 1585
+      }
+    ]
+  },
+  "medians": {
+    "phase4a2": {
+      "ready_ms": 58.4,
+      "search_ms": 6.9,
+      "cards": 72,
+      "result_elements": 1585
+    },
+    "phase4b_staged": {
+      "ready_ms": 51.1,
+      "search_ms": 7.5,
+      "cards": 72,
+      "result_elements": 1585
+    }
+  }
+}

@@ -70,8 +70,10 @@ export function movieRow(movie) {
   open.setAttribute('aria-expanded', 'false');
   const poster = artwork(movie.metadata?.posterPath, 'w92', movie.mediaType, movie.title);
   const badge = el('span', 'score-badge');
-  badge.append(el('span', 'sr-only', 'Your rating '), icon('star'), movie.rating.toFixed(1));
-  poster.append(badge);
+  if (movie.rating !== null) {
+    badge.append(el('span', 'sr-only', 'Your rating '), icon('star'), movie.rating.toFixed(1));
+    poster.append(badge);
+  }
   const title = el('h3', '', movie.title);
   const year =
     typeof movie.metadata?.releaseDate === 'string' ? movie.metadata.releaseDate.slice(0, 4) : '';
@@ -109,20 +111,28 @@ export function resultButton(item, selected = false) {
   if (!selected) button.append(icon('next'));
   return button;
 }
-export function emptyState(searching, type) {
+export function emptyState(searching, type, shelf = 'watched') {
   const panel = el('div', searching ? 'no-match' : 'empty');
   const movie = type === 'movie';
   const content = el('div', 'empty-text');
   const heading = searching
     ? 'No matching titles.'
-    : movie
-      ? 'Your first screening.'
-      : 'Your first series.';
+    : shelf === 'planned'
+      ? 'Your next screening awaits.'
+      : shelf === 'favorites'
+        ? 'The ones you love.'
+        : movie
+          ? 'Your first screening.'
+          : 'Your first series.';
   const copy = searching
     ? 'Try another search or clear your filters.'
-    : movie
-      ? 'Give a movie a rating to start your collection.'
-      : 'Save a series you’ve watched and give it a rating.';
+    : shelf === 'planned'
+      ? 'Save a title you’d like to watch.'
+      : shelf === 'favorites'
+        ? 'Tap the heart on a watched title to exhibit it here.'
+        : movie
+          ? 'Give a movie a rating to start your collection.'
+          : 'Save a series you’ve watched and give it a rating.';
   content.append(el('h3', '', heading), el('p', '', copy));
   const button = el('button', 'button ' + (searching ? 'secondary' : 'empty-button'));
   if (searching) {
@@ -131,6 +141,11 @@ export function emptyState(searching, type) {
   } else {
     button.dataset.add = '';
     button.append(icon('plus'), movie ? 'Add a movie' : 'Add a series');
+  }
+  if (!searching && shelf === 'favorites') {
+    delete button.dataset.add;
+    button.dataset.shelf = 'watched';
+    button.textContent = 'Browse watched titles';
   }
   content.append(button);
   panel.append(content);
@@ -204,7 +219,10 @@ export function presentDetails(dialog, entry) {
   if (typeof meta.originalLanguage === 'string' && /^[a-z]{2,3}$/i.test(meta.originalLanguage))
     fact('Original language', languageNames?.of(meta.originalLanguage) ?? meta.originalLanguage);
   facts.hidden = !facts.childElementCount;
-  get('detail-score').textContent = entry.rating.toFixed(1);
+  get('detail-score').textContent = entry.rating?.toFixed(1) ?? '';
+  get('detail-score').closest('.detail-rating').hidden = entry.rating === null;
+  get('detail-personal').querySelector('.field-label').textContent =
+    entry.rating === null ? 'Watch later' : 'Your rating';
   get('detail-added').dateTime = entry.added;
   get('detail-added').textContent = 'Added ' + dateLabel.format(new Date(entry.added));
 }

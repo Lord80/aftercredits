@@ -10,6 +10,8 @@ Choose **Account** next to the totals to sign in and open your private collectio
 
 The **Data & backup** shortcut opens the same window. Download a complete JSON backup or preview a file before adding its titles. Advanced options include CSV and recovery history. Replacing a collection requires a download of the current archive and explicit confirmation. Keep your backup file outside this browser. [Backup file specification](docs/phase-3a/) · [Private cloud setup](docs/phase-3b/)
 
+Phase 4B adds **Watchlist**, **Hall of Fame**, private notes, viewing dates and **Tonight’s Pick**. The implementation ships behind a disabled rollout flag until migration 002 and the compatible frontend are ready. Follow the staged activation instructions before enabling journal writes. [Personal cinema journal, captures and rollout guide](docs/phase-4b/)
+
 ## What works
 
 | Capability | Availability |
@@ -43,7 +45,7 @@ The Worker accepts GET requests to `/search?type=movie&q=…` and `/details?type
 
 ## Data, migration, and offline behavior
 
-The guest LocalStorage key is `aftercredits.collection.v2`. Its envelope contains `version: 2` and an `entries` array.
+The guest LocalStorage key is `aftercredits.collection.v2`. Its envelope contains an `entries` array and starts at `version: 2`. Enabling the cinema journal advances the envelope to version 3 on its first journal write while retaining the same key.
 
 | Entry field | Purpose |
 | --- | --- |
@@ -52,7 +54,7 @@ The guest LocalStorage key is `aftercredits.collection.v2`. Its envelope contain
 | `title`, `rating`, `added` | Personal display title, half-point rating, and original timestamp |
 | `metadata` | A snapshot of the catalog title, original title, release or first-air date, genre IDs and available names, original language, overview, and poster/backdrop paths. Manual entries have null metadata. |
 
-On first use with an existing v1 archive, the app writes a v2 copy. Original IDs, titles, timestamps, and ratings carry over into Movies. The original v1 value remains available as a backup. Subsequent visits use v2, including after you delete the last entry. If the stored data is damaged or uses an unsupported version, the app protects the stored bytes and lets you work with readable entries in memory for the current session.
+On first use with an existing v1 archive, the app writes a v2 copy. Original IDs, titles, timestamps, and ratings carry over into Movies. The original v1 value remains available as a backup. Subsequent visits use this key, including after you delete the last entry. If the stored data is damaged or uses an unsupported version, the app protects the stored bytes and lets you work with readable entries in memory for the current session.
 
 The combination of media type and TMDB ID identifies a catalog entry. Remakes can share a title, and a film and a series can share a numeric ID. Manual entries use normalized, case-insensitive title comparison within their section. Editing the personal display title preserves the original metadata snapshot and added date.
 

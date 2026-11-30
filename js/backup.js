@@ -2,12 +2,13 @@ import { inspectEntries, MAX_BYTES, requireEntries, validDate } from './validati
 
 export function makeBackup(entries, exportedAt = new Date().toISOString()) {
   requireEntries(entries);
+  const journal = entries.some((e) => e.cinemaJournal);
   return {
     application: 'AFTERCREDITS',
-    backupVersion: 1,
+    backupVersion: journal ? 2 : 1,
     exportedAt,
     entryCount: entries.length,
-    collection: { version: 2, entries },
+    collection: { version: journal ? 3 : 2, entries },
   };
 }
 
@@ -34,8 +35,10 @@ export function readBackup(input) {
   if ('application' in data || 'backupVersion' in data || 'collection' in data) {
     if (
       data.application !== 'AFTERCREDITS' ||
-      data.backupVersion !== 1 ||
-      data.collection?.version !== 2
+      !(
+        (data.backupVersion === 1 && data.collection?.version === 2) ||
+        (data.backupVersion === 2 && data.collection?.version === 3)
+      )
     )
       throw new Error('Unsupported application or backup version.');
     if (
@@ -47,8 +50,7 @@ export function readBackup(input) {
       throw new Error('The export date or declared entry count is invalid.');
     return inspectEntries(data.collection.entries);
   }
-  if (data.version === 2 || data.version === 1)
-    return inspectEntries(data.entries, data.version === 1);
+  if ([1, 2, 3].includes(data.version)) return inspectEntries(data.entries, data.version === 1);
   throw new Error('Unsupported collection version.');
 }
 
@@ -71,6 +73,10 @@ export function csvText(entries) {
       'Genres',
       'Original language',
       'Date added',
+      'Watch status',
+      'Favorite',
+      'Date watched',
+      'Private notes',
     ],
   ];
   for (const item of entries) {
@@ -85,6 +91,10 @@ export function csvText(entries) {
       meta.genres?.map((g) => g.name || String(g.id)).join(' | '),
       meta.originalLanguage,
       item.added,
+      item.cinemaJournal?.status ?? 'watched',
+      item.cinemaJournal?.favorite === true ? 'Yes' : 'No',
+      item.cinemaJournal?.watchedOn,
+      item.cinemaJournal?.notes,
     ]);
   }
   return '\uFEFF' + rows.map((row) => row.map(cell).join(',')).join('\r\n') + '\r\n';

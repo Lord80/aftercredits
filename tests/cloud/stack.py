@@ -190,6 +190,9 @@ def stack(registration=False):
         migration = (ROOT / "supabase/migrations/001_private_archive.sql").read_text()
         sql(migration)
         sql(migration)
+        journal_migration = (ROOT / "supabase/migrations/002_cinema_journal.sql").read_text()
+        sql(journal_migration)
+        sql(journal_migration)
         rest = start(
             "rest",
             "postgrest/postgrest:v12.2.3",
@@ -215,7 +218,9 @@ def stack(registration=False):
             )
             assert status in (200, 201), ("create fixture", status)
             users.append((email, login, json.loads(raw)["id"]))
-        checks = (ROOT / "tests/cloud/security.sql").read_text()
+        checks = "\n".join(
+            (ROOT / "tests/cloud" / name).read_text() for name in ["security.sql", "journal.sql"]
+        )
         for fixture, user in zip(
             ("aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa", "bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbbbbb"), users
         ):
