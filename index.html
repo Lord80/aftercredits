@@ -29,6 +29,7 @@
     <link rel="stylesheet" href="./css/vault.css" />
     <link rel="stylesheet" href="./css/discovery.css" />
     <link rel="stylesheet" href="./css/account.css" />
+    <link rel="stylesheet" href="./css/journal.css" />
     <link rel="modulepreload" href="./js/motion.js" />
     <link rel="modulepreload" href="./js/views.js" />
     <script type="module" src="./js/app.js"></script>
@@ -44,6 +45,9 @@
         <rect x="2" y="4" width="20" height="14" rx="2" />
         <path d="M8 21h8m-4-3v3" />
       </symbol>
+      <symbol id="heart" viewBox="0 0 24 24"><path d="M12 20.5 4 13a5.2 5.2 0 0 1 8-6.6A5.2 5.2 0 0 1 20 13Z"/></symbol>
+      <symbol id="bookmark" viewBox="0 0 24 24"><path d="M6 3.5h12v17l-6-4-6 4z"/></symbol>
+      <symbol id="ticket" viewBox="0 0 24 24"><path d="M2.5 6h19v4a2 2 0 0 0 0 4v4h-19v-4a2 2 0 0 0 0-4zM15.5 7.5v1m0 2.8v1m0 2.8v1"/></symbol>
       <symbol id="next" viewBox="0 0 24 24"><path d="M5 12h13m-5-5 5 5-5 5" /></symbol>
       <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></symbol>
       <symbol id="minus" viewBox="0 0 24 24"><path d="M5 12h14" /></symbol>
@@ -164,6 +168,28 @@
       </div>
     </header>
     <main class="journal">
+      <nav id="journal-shelves" aria-label="Journal shelves" hidden>
+        <div class="shelf-tabs" role="group" aria-label="Browse journal">
+          <button type="button" data-shelf="watched" aria-pressed="true">
+            <svg class="icon"><use href="#journal" /></svg>Watched
+          </button>
+          <button type="button" data-shelf="planned" aria-pressed="false">
+            <svg class="icon"><use href="#bookmark" /></svg>Watchlist
+          </button>
+          <button type="button" data-shelf="favorites" aria-pressed="false">
+            <svg class="icon"><use href="#heart" /></svg>Hall of Fame
+          </button>
+        </div>
+        <button
+          type="button"
+          id="tonight-open"
+          aria-haspopup="dialog"
+          aria-controls="tonight"
+          hidden
+        >
+          <svg class="icon"><use href="#ticket" /></svg>Tonight’s Pick
+        </button>
+      </nav>
       <section class="opening" id="opening" aria-labelledby="headline">
         <div class="stage-copy">
           <p class="eyebrow" id="stage-kicker">Personal watch journal</p>
@@ -393,7 +419,7 @@
               >
             </div>
           </fieldset>
-          <fieldset>
+          <fieldset id="discovery-rating">
             <legend>Personal rating</legend>
             <div class="filter-fields">
               <label
@@ -467,6 +493,13 @@
               </button>
             </header>
 
+            <fieldset id="watch-destination" hidden>
+              <legend class="sr-only">Save title as</legend>
+              <label
+                ><input type="radio" name="destination" value="watched" checked />Already watched</label
+              >
+              <label><input type="radio" name="destination" value="planned" />Watch later</label>
+            </fieldset>
             <div id="add-options">
               <div class="mode-switch" role="group" aria-label="Entry method">
                 <button type="button" id="lookup-mode">Search TMDB</button>
@@ -510,6 +543,7 @@
             <div id="picked" hidden></div>
             <div id="matches" role="group" aria-label="Matching titles"></div>
           </div>
+          <aside class="future-ticket" hidden><svg class="icon"><use href="#ticket"/></svg><strong>Admit one.</strong><span>Saved for a future screening</span></aside>
           <section class="rating-bay" aria-labelledby="rating-label">
             <div class="meter">
               <label id="rating-label" class="field-label" for="rating">Your rating</label>
@@ -545,6 +579,7 @@
         </div>
         <div class="editor-foot">
           <p class="error" id="form-error" role="alert"></p>
+          <button type="button" id="open-duplicate" class="text-button" hidden>View saved title</button>
           <div class="sheet-actions">
             <button class="button secondary" type="button" data-dismiss>Cancel</button
             ><button class="button primary" id="save" type="submit">Save title</button>
@@ -610,8 +645,89 @@
               <time id="detail-added"></time>
             </div>
           </div>
+          <section id="journal-leaf" aria-labelledby="leaf-title" hidden>
+            <header>
+              <h3 id="leaf-title">My journal</h3>
+              <button
+                type="button"
+                id="detail-heart"
+                class="journal-heart"
+                aria-label="Favorite"
+                aria-pressed="false"
+              >
+                <svg class="icon"><use href="#heart" /></svg>
+              </button>
+            </header>
+            <time id="viewed-date" hidden></time>
+            <p id="leaf-notes" hidden></p>
+            <div class="leaf-actions">
+              <button type="button" class="button primary" id="mark-watched" hidden>
+                Mark as watched
+              </button>
+              <button type="button" id="edit-journal" class="text-button">Add a journal entry</button>
+            </div>
+            <form id="journal-form" hidden>
+              <label id="journal-rating-field" hidden
+                >Personal rating<select id="journal-rating">
+                  <option value="">Choose a rating</option>
+                </select></label
+              >
+              <label id="viewed-field"
+                >Date watched <small>(optional)</small><input type="date" id="viewed-input"
+              /></label>
+              <label
+                >Private notes <small>(optional)</small
+                ><textarea id="notes-input" rows="4" maxlength="12000"></textarea>
+              </label>
+              <div class="leaf-actions">
+                <button type="submit" id="journal-save" class="button primary">
+                  Save journal entry</button
+                ><button type="button" id="journal-cancel" class="text-button">Cancel</button>
+              </div>
+            </form>
+            <p id="leaf-message" role="status"></p>
+          </section>
         </div>
       </article>
+    </dialog>
+    <dialog id="tonight" class="pane" aria-labelledby="tonight-heading">
+      <header>
+        <h2 id="tonight-heading">Tonight’s <em>Pick.</em></h2>
+        <button
+          type="button"
+          id="tonight-close"
+          class="icon-button close-button"
+          aria-label="Close Tonight’s Pick"
+        >
+          <svg class="icon"><use href="#x" /></svg>
+        </button>
+      </header>
+      <div class="pick-controls">
+        <label
+          >Screening<select id="pick-type">
+            <option value="">Movies &amp; TV series</option>
+            <option value="movie">Movies</option>
+            <option value="tv">TV series</option>
+          </select></label
+        >
+        <label
+          >Genre<select id="pick-genre">
+            <option value="">All genres</option>
+          </select></label
+        >
+      </div>
+      <div class="pick-window">
+        <div id="pick-print" aria-hidden="true"></div>
+        <div class="pick-caption" aria-live="polite" aria-atomic="true">
+          <p id="pick-caption"></p>
+          <h3 id="pick-title"></h3>
+          <p id="pick-summary"></p>
+        </div>
+      </div>
+      <footer>
+        <button type="button" class="button primary" id="pick-again">Pick another</button
+        ><button type="button" class="button secondary" id="pick-detail">View title</button>
+      </footer>
     </dialog>
     <dialog id="account-dialog" aria-labelledby="center-title" class="pane glass-sheet">
       <header class="center-bar">

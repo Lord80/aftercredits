@@ -47,14 +47,17 @@ function libraryCard(entry, layout) {
   const label = element('div', 'library-label');
   label.append(element('h3', 'library-title', entry.title), caption);
   const rating = element('span', 'score-badge');
-  rating.append(
-    element('span', 'sr-only', 'Personal rating '),
-    icon('star'),
-    entry.rating.toFixed(1)
-  );
+  if (entry.rating !== null)
+    rating.append(
+      element('span', 'sr-only', 'Personal rating '),
+      icon('star'),
+      entry.rating.toFixed(1)
+    );
   open.append(poster, label);
-  if (grid) poster.append(rating);
-  else open.append(element('span', 'ledger-year', year || '—'), rating);
+  if (entry.rating === null) rating.textContent = 'Watch later';
+  if (grid) {
+    if (entry.rating !== null) poster.append(rating);
+  } else open.append(element('span', 'ledger-year', year || '—'), rating);
   const when = element('time', 'library-date', dateLabel.format(new Date(entry.added)));
   when.dateTime = entry.added;
   when.setAttribute('aria-label', 'Added ' + when.textContent);
@@ -85,7 +88,15 @@ export function createLibrary(results, onPage) {
     if (b) onPage(Number(select.value) + Number(b.dataset.pageStep));
   };
   select.onchange = () => onPage(Number(select.value));
-  return function draw(entries, layout, page, groupLength, section) {
+  return function draw(
+    entries,
+    layout,
+    page,
+    groupLength,
+    section,
+    shelf = 'watched',
+    journal = false
+  ) {
     const screening = layout === 'screening',
       size = pageSizes[layout];
     const count = Math.ceil(entries.length / size);
@@ -114,9 +125,9 @@ export function createLibrary(results, onPage) {
     else surface.style.removeProperty('--frames');
     const previous = screening ? positions(results) : null;
     if (!entries.length) {
-      const state = section + (groupLength ? '-search' : '-empty');
+      const state = section + shelf + (groupLength ? '-search' : '-empty');
       if (results.firstElementChild?.dataset.state !== state) {
-        const panel = emptyState(Boolean(groupLength), section);
+        const panel = emptyState(Boolean(groupLength), section, shelf);
         panel.dataset.state = state;
         results.replaceChildren(panel);
         reveal(results, new Map());
@@ -139,9 +150,18 @@ export function createLibrary(results, onPage) {
       cards = entries.slice(page * size, (page + 1) * size).map((entry) => {
         const old = mounted.get(entry.id);
         const record =
-          old?.entry === entry
+          old?.entry === entry && old.journal === journal
             ? old
-            : { entry, node: screening ? movieRow(entry) : libraryCard(entry, layout) };
+            : { entry, journal, node: screening ? movieRow(entry) : libraryCard(entry, layout) };
+        if (old !== record && journal && entry.rating !== null && layout !== 'compact') {
+          const heart = element('button', 'journal-heart card-heart');
+          heart.type = 'button';
+          heart.dataset.action = 'favorite';
+          heart.setAttribute('aria-label', 'Favorite ' + entry.title);
+          heart.setAttribute('aria-pressed', String(entry.cinemaJournal?.favorite === true));
+          heart.append(icon('heart'));
+          record.node.append(heart);
+        }
         next.set(entry.id, record);
         return record.node;
       });

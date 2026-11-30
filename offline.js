@@ -1,4 +1,5 @@
 // The module worker also updates when the public project configuration changes.
+import { enableCinemaJournal } from './js/journal-config.js';
 import * as options from './js/account-config.js';
 import { projectUrl, publishableKey } from './js/cloud-config.js';
 // Public app files only. Scope-qualified cache names also isolate other Pages projects on this origin.
@@ -6,7 +7,7 @@ const scope = self.registration.scope;
 const cachePrefix = 'aftercredits-shell:' + scope + ':';
 const cacheName =
   cachePrefix +
-  '4a.2-center.1:' +
+  '4b-journal.1:' +
   projectUrl +
   ':' +
   publishableKey +
@@ -15,7 +16,9 @@ const cacheName =
   ':' +
   options.turnstileSiteKey +
   ':' +
-  options.recoveryEmailEnabled;
+  options.recoveryEmailEnabled +
+  ':' +
+  enableCinemaJournal;
 const paths = [
   './',
   './index.html',
@@ -26,9 +29,13 @@ const paths = [
   './css/vault.css',
   './css/discovery.css',
   './css/account.css',
+  './css/journal.css',
   ...[
     'app',
     'account-config',
+    'journal',
+    'journal-config',
+    'tonight',
     'download',
     'backup',
     'catalog',

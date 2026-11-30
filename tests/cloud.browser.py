@@ -49,7 +49,7 @@ GUEST_BYTES = json.dumps(dict(version=2, entries=[MOVIE, SERIES]), ensure_ascii=
 
 
 @contextmanager
-def site(registration=False, captcha="", recovery=True):
+def site(registration=False, captcha="", recovery=True, journal=False):
     class Pages(SimpleHTTPRequestHandler):
         def log_message(self, *args):
             pass
@@ -59,6 +59,14 @@ def site(registration=False, captcha="", recovery=True):
                 self.send_error(404)
                 return
             self.path = self.path[len("/aftercredits") :]
+            if self.path == "/js/journal-config.js":
+                self.send_response(200)
+                self.send_header("Content-Type", "text/javascript")
+                self.end_headers()
+                self.wfile.write(
+                    ("export const enableCinemaJournal=" + json.dumps(journal) + ";").encode()
+                )
+                return
             if self.path == "/js/account-config.js":
                 data = (
                     "export const allowRegistration="
@@ -156,7 +164,7 @@ def device(browser, url, services, mobile=False):
         )
         if "--verbose" in sys.argv:
             print("fixture", relative.split("?")[0], code, flush=True)
-        if control["drop"] and relative == "/rpc/ac_apply" and code == 200:
+        if control["drop"] and relative in ("/rpc/ac_apply", "/rpc/ac_apply_v2") and code == 200:
             control.update(drop=False, block=True, lost=True)
             return route.abort()
         route.fulfill(status=code, headers=headers, body=raw)

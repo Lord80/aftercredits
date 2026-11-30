@@ -80,7 +80,7 @@ test('manual titles validate whitespace, normalized case, increments and bounds'
 test('unsupported, damaged and partial archives are protected from destructive updates', async () => {
   for (const raw of [
     'bad JSON',
-    JSON.stringify({ version: 3, entries: [] }),
+    JSON.stringify({ version: 99, entries: [] }),
     JSON.stringify({ version: 2, entries: [null] }),
   ]) {
     values.set(STORAGE_KEY, raw);

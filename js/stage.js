@@ -15,7 +15,7 @@ const remembered = new Map();
 let sequence = [];
 let section;
 let index = -1;
-let shown;
+let shown, shownShelf;
 let newest;
 let highlighted;
 let showPage;
@@ -150,12 +150,16 @@ function paint(move = false, direction = 1, follow = false, chosen = false) {
   const announcement = active ? active.title + ', poster ' + (index + 1) + ' of ' + count : '';
   const status = byId('stage-status');
   if (status.textContent !== announcement) status.textContent = announcement;
-  if (active !== shown) {
+  const shelf = document.body.dataset.shelf;
+  if (active !== shown || shelf !== shownShelf) {
+    shownShelf = shelf;
+    delete command.dataset.shelf;
     const score = byId('stage-score');
     if (active) {
       head.textContent = active.title;
       const meta = active.metadata;
       byId('stage-kicker').textContent = [
+        shelf === 'planned' ? 'Next screening' : shelf === 'favorites' ? 'Hall of Fame' : '',
         section === 'tv' ? 'TV Series' : 'Movie',
         typeof meta?.releaseDate === 'string' ? meta.releaseDate.slice(0, 4) : '',
         typeof meta?.genres?.[0]?.name === 'string' ? meta.genres[0].name : '',
@@ -164,7 +168,7 @@ function paint(move = false, direction = 1, follow = false, chosen = false) {
         .join('  /  ');
       byId('stage-description').textContent =
         typeof meta?.overview === 'string' ? meta.overview : '';
-      score.querySelector('strong').textContent = active.rating.toFixed(1);
+      score.querySelector('strong').textContent = active.rating?.toFixed(1) ?? '';
       command.replaceChildren(icon('next'), 'View title');
       command.removeAttribute('data-add');
       command.setAttribute('aria-haspopup', 'dialog');
@@ -178,8 +182,22 @@ function paint(move = false, direction = 1, follow = false, chosen = false) {
       command.removeAttribute('aria-haspopup');
       command.removeAttribute('aria-controls');
       command.removeAttribute('aria-expanded');
+      if (shelf !== 'watched') {
+        head.textContent = shelf === 'favorites' ? 'Hall of Fame.' : 'Your next screening.';
+        byId('stage-kicker').textContent =
+          shelf === 'favorites' ? 'Personal favorites' : 'Watchlist';
+        byId('stage-description').textContent =
+          shelf === 'favorites'
+            ? 'Keep a place for the titles you love.'
+            : 'Keep the films and series you want to see.';
+        if (shelf === 'favorites') {
+          delete command.dataset.add;
+          command.dataset.shelf = 'watched';
+          command.replaceChildren(icon('next'), 'Browse watched');
+        }
+      }
     }
-    score.hidden = !active;
+    score.hidden = !active || active.rating === null;
     shown = active;
     document.querySelector('.opening').classList.toggle('has-film', Boolean(active));
   }

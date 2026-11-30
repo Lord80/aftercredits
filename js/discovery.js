@@ -221,7 +221,9 @@ export function runQuery(rows, state) {
       if (sort === 'alpha' || sort === 'reverseAlpha')
         primary = alphabet.compare(a.entry.title, b.entry.title) * (sort === 'alpha' ? 1 : -1);
       else if (sort === 'highest' || sort === 'lowest')
-        primary = (a.entry.rating - b.entry.rating) * (sort === 'highest' ? -1 : 1);
+        primary =
+          Number(a.entry.rating === null) - Number(b.entry.rating === null) ||
+          (a.entry.rating - b.entry.rating) * (sort === 'highest' ? -1 : 1);
       else if (sort === 'release' || sort === 'earlyRelease')
         primary =
           Number(!a.release) - Number(!b.release) ||

@@ -3,7 +3,7 @@ import { applyImport } from '../vault-store.js';
 import { inspectEntries } from '../validation.js';
 import { accountKey, owner, requireSession } from './scope.js';
 import { cacheAt } from './cache.js';
-import { rpc } from './auth.js';
+import { archiveRpc } from './sync.js';
 
 const guestKey = 'aftercredits.collection.v2';
 const source = () =>
@@ -54,7 +54,7 @@ async function importGuest(raw, cursor, preview, accepted, signal) {
       throw new Error('The private archive changed. Review it again from Account.');
   };
   check();
-  const pinned = await rpc(
+  const pinned = await archiveRpc(
     owner,
     'ac_pull',
     { after_revision: cursor, pinned_head: cursor },

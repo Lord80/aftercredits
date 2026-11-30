@@ -27,7 +27,7 @@ export async function reviewChanges({ page, el, action, body }, cloud, returnToS
       column.append(el('dt', source));
       if (!entries.length) column.append(el('dd', 'Deleted'));
       for (const entry of entries) {
-        const rating = entry.rating.toFixed(1) + ' / 10';
+        const rating = entry.rating === null ? 'Watch later' : entry.rating.toFixed(1) + ' / 10';
         column.append(el('dd', entry.title === title ? rating : entry.title + ' · ' + rating));
       }
       comparison.append(column);
@@ -73,6 +73,14 @@ export async function reviewChanges({ page, el, action, body }, cloud, returnToS
       ]
         .filter(([, key]) => !equal(left[key], right[key]))
         .map(([label]) => label);
+      for (const [key, label] of Object.entries({
+        status: 'watch status',
+        favorite: 'favorite',
+        watchedOn: 'date watched',
+        notes: 'private notes',
+      })) {
+        if (!equal(left.cinemaJournal?.[key], right.cinemaJournal?.[key])) fields.push(label);
+      }
       if (fields.length)
         body.append(el('p', 'Also compare ' + fields.join(', ').toLowerCase() + '.'));
     }

@@ -40,6 +40,15 @@ export function loadPreferences() {
   return {
     version: 1,
     frames,
+    shelves: Object.fromEntries(
+      ['planned', 'favorites'].map((shelf) => [
+        shelf,
+        {
+          movie: readQuery(raw.shelves?.[shelf]?.movie),
+          tv: readQuery(raw.shelves?.[shelf]?.tv),
+        },
+      ])
+    ),
     layout: layouts.includes(raw.layout) ? raw.layout : 'screening',
     movie: readQuery(raw.movie),
     tv: readQuery(raw.tv),

@@ -3,6 +3,8 @@ import { active, acknowledge, cacheAt, overlay, reconcile, withEntries } from '.
 import { rpc } from './auth.js';
 import { requireEntries } from '../validation.js';
 
+import { enableCinemaJournal } from '../journal-config.js';
+let checkedProtocol = 0;
 const notify = () => window.dispatchEvent(new Event('cloud-state'));
 const foregroundInterval = 60000;
 let phase = '',
@@ -24,13 +26,37 @@ function store(id, c, refresh = true) {
   localStorage.setItem(accountKey(id), JSON.stringify(c));
   if (refresh && owner === id) window.dispatchEvent(new Event('cloud-collection'));
 }
+async function negotiateJournal(id, signal, required = false) {
+  if (cacheAt(accountKey(id)).version === 2) return;
+  if (!required && (!enableCinemaJournal || Date.now() - checkedProtocol < 300000)) return;
+  let protocol;
+  try {
+    protocol = await rpc(id, 'ac_journal_protocol', {}, signal);
+  } catch (error) {
+    if (error.status !== 404 || required) throw error;
+  }
+  checkedProtocol = Date.now();
+  if (protocol !== 2) {
+    if (required) throw new Error('Reopen the upgraded journal to synchronize this archive.');
+    return;
+  }
+  await lock(id, () => store(id, { ...cacheAt(accountKey(id)), version: 2 }));
+}
+export function archiveRpc(id, name, params, signal) {
+  return rpc(id, cacheAt(accountKey(id)).version === 2 ? name + '_v2' : name, params, signal);
+}
 async function pull(id, base, cursor, signal) {
   let after = cursor,
     head = null;
   const changes = [];
   for (;;) {
     requireSession(id);
-    const page = await rpc(id, 'ac_pull', { after_revision: after, pinned_head: head }, signal);
+    const page = await archiveRpc(
+      id,
+      'ac_pull',
+      { after_revision: after, pinned_head: head },
+      signal
+    );
     if (page?.status === 'stale') return null;
     if (
       page?.status !== 'ok' ||
@@ -103,7 +129,7 @@ async function cycle(id, signal) {
       const f = c.flight;
       let res;
       try {
-        res = await rpc(
+        res = await archiveRpc(
           id,
           'ac_apply',
           {
@@ -224,7 +250,14 @@ async function synchronize(freshness = 0) {
         phase = 'Syncing';
         failure = '';
         notify();
-        await cycle(owner, controller.signal);
+        await negotiateJournal(owner, controller.signal);
+        try {
+          await cycle(owner, controller.signal);
+        } catch (error) {
+          if (error.status !== 426 || cacheAt(accountKey(owner)).version === 2) throw error;
+          await negotiateJournal(owner, controller.signal, true);
+          await cycle(owner, controller.signal);
+        }
         attempt = 0;
         phase = '';
       }

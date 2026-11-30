@@ -44,7 +44,7 @@ function validSnapshot(value) {
 export function validateCache(c) {
   if (
     !validSnapshot(c) ||
-    c.version !== 1 ||
+    ![1, 2].includes(c.version) ||
     !validateRows(c.pending) ||
     !Array.isArray(c.order) ||
     !c.order.every(validId) ||
@@ -171,7 +171,11 @@ function independentRecord(group) {
     )
   )
     return null;
-  const result = mergeValue(base, local, remote);
+  const ancestor =
+    !base.cinemaJournal && local.cinemaJournal && remote.cinemaJournal
+      ? { ...base, cinemaJournal: { version: 1, status: 'watched' } }
+      : base;
+  const result = mergeValue(ancestor, local, remote);
   // An identity assembled from unrelated edits can collide with a different group.
   if (result === collision || ![identity(local), identity(remote)].includes(identity(result)))
     return null;
