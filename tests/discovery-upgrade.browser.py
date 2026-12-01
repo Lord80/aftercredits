@@ -1,5 +1,5 @@
 """Exercise a previous release -> current service-worker upgrade on one disposable origin.
-Pass a checkout of the configured Phase 4A.1, 4A.2 or 4B release as the first argument.
+Pass a checkout of the configured Phase 4A.1, 4A.2, 4B or 4C release as the first argument.
 """
 
 import json
@@ -115,7 +115,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Fixture) as server, sync_playwright()
         const w=r.installing;if(!w)throw Error('No pending upgrade');
         w.onstatechange=()=>{if(w.state==='installed')resolve();if(w.state==='redundant')reject(Error('Install failed'))}
       })}""")
-    assert not page.locator("#insights-open").count()
+    assert not page.locator("#discover-open").count()
     observer = context.new_page()
     observer.goto(urlsplit_origin + "/upgrade-check.html")
     observer.evaluate(
@@ -169,6 +169,9 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Fixture) as server, sync_playwright()
     expect(page.locator("#active-filters")).to_contain_text("Manual")
     page.locator("#insights-open").click()
     expect(page.locator(".atlas-heading h2").first).to_have_text("Opening chapter")
+    page.keyboard.press("Escape")
+    page.locator("#discover-open").click()
+    expect(page.locator(".discover-empty")).to_contain_text("offline")
     page.keyboard.press("Escape")
     if "cinemaJournal" not in (BASE / "js/collection.js").read_text():
         # A genuinely old frontend must protect bytes belonging to an upgraded archive.

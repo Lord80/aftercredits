@@ -160,9 +160,9 @@ const releaseLabel = new Intl.DateTimeFormat(undefined, {
   timeZone: 'UTC',
 });
 
-export function presentDetails(dialog, entry) {
+export function presentDetails(dialog, entry, { prefix = 'detail', catalog = false } = {}) {
   const meta = entry.metadata ?? {};
-  const get = (id) => dialog.querySelector('#' + id);
+  const get = (id) => dialog.querySelector('#' + id.replace(/^detail/, prefix));
   const series = entry.mediaType === 'tv';
   const banner = dialog.querySelector('.detail-hero');
   const backdrop = imageUrl(meta.backdropPath, 'w780');
@@ -223,6 +223,9 @@ export function presentDetails(dialog, entry) {
   get('detail-score').closest('.detail-rating').hidden = entry.rating === null;
   get('detail-personal').querySelector('.field-label').textContent =
     entry.rating === null ? 'Watch later' : 'Your rating';
-  get('detail-added').dateTime = entry.added;
-  get('detail-added').textContent = 'Added ' + dateLabel.format(new Date(entry.added));
+  get('detail-personal').hidden = catalog;
+  if (!catalog) {
+    get('detail-added').dateTime = entry.added;
+    get('detail-added').textContent = 'Added ' + dateLabel.format(new Date(entry.added));
+  }
 }

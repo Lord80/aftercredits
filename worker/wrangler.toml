@@ -3,3 +3,9 @@ main = "index.mjs"
 compatibility_date = "2025-09-01"
 [vars]
 ALLOWED_ORIGINS = "https://lord80.github.io"
+
+# Shared across catalog routes. This is an edge rate limiter, not authentication.
+[[ratelimits]]
+name = "CATALOG_LIMITER"
+namespace_id = "1001"
+simple = { limit = 45, period = 60 }

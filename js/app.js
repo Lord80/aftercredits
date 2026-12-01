@@ -592,6 +592,30 @@ const ambient = setupAtmosphere();
 refresh(await initialize());
 entrance();
 
+let discoverPanel;
+const discoverButton = byId('discover-open');
+discoverButton.onclick = async () => {
+  if (discoverButton.disabled) return;
+  discoverButton.disabled = true;
+  try {
+    discoverPanel ??= await import('./discover/panel.js');
+    await discoverPanel.openDiscover(
+      discoverButton,
+      {
+        entries: () => snapshot().items,
+        changed: () => refresh(),
+        view: (entry, caller) => openPanel('details', entry, caller),
+      },
+      section
+    );
+  } catch {
+    feedback('Discover could not open. Please try again.');
+  } finally {
+    discoverButton.disabled = false;
+  }
+};
+window.addEventListener('archive-updated', () => discoverPanel?.updateDiscover());
+
 let insightsPanel;
 const insightsButton = byId('insights-open');
 insightsButton.onclick = async () => {

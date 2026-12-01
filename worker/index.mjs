@@ -1,18 +1,23 @@
-// Cloudflare injects the read token as a secret binding at runtime.
+// Cloudflare injects the existing TMDB read token as a secret at runtime.
+import { discoveryTarget } from './discover.mjs';
+import { genreLabel, maxPage } from './options.mjs';
 const api = 'https://api.themoviedb.org/3';
+const localRates = new Map();
+let active = 0;
 function text(value) {
   return typeof value === 'string' ? value : '';
 }
 function imagePath(value) {
   return /^\/[\w.-]+\.(jpg|png|webp)$/i.test(value) ? value : null;
 }
-
 export function mapTitle(raw, mediaType) {
   const title = text(mediaType === 'movie' ? raw.title : raw.name);
   if (!title || !Number.isSafeInteger(raw.id) || raw.id < 1) return null;
   const groups = Array.isArray(raw.genres)
     ? raw.genres
-    : (raw.genre_ids ?? []).map((id) => ({ id }));
+    : Array.isArray(raw.genre_ids)
+      ? raw.genre_ids.map((id) => ({ id }))
+      : [];
   return {
     tmdbId: raw.id,
     mediaType,
@@ -23,19 +28,61 @@ export function mapTitle(raw, mediaType) {
       originalLanguage: text(raw.original_language),
       overview: text(raw.overview),
       genres: groups
-        .filter((g) => Number.isInteger(g?.id))
+        .filter((g) => Number.isInteger(g?.id) && g.id > 0)
+        .slice(0, 128)
         .map((g) => ({ id: g.id, name: text(g.name) })),
       posterPath: imagePath(raw.poster_path),
       backdropPath: imagePath(raw.backdrop_path),
     },
   };
 }
-
+async function limitedJSON(response) {
+  if (Number(response.headers.get('Content-Length')) > 1024 * 1024) throw Error('Large response');
+  const reader = response.body.getReader(),
+    chunks = [];
+  let size = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > 1024 * 1024) throw Error('Large response');
+      chunks.push(value);
+    }
+  } catch (error) {
+    await reader.cancel().catch(() => {});
+    throw error;
+  }
+  const bytes = new Uint8Array(size);
+  let at = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, at);
+    at += chunk.length;
+  }
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+async function permitted(request, env) {
+  // CORS is a browser policy, not authorization. The edge supplies this IP header.
+  const key = request.headers.get('CF-Connecting-IP') || 'unknown';
+  if (env.CATALOG_LIMITER) return (await env.CATALOG_LIMITER.limit({ key })).success;
+  // Legacy search/details remain deployable without the new binding. This fallback
+  // is isolate-local only; Discover requires the distributed binding below.
+  const now = Date.now(),
+    prior = localRates.get(key);
+  if (prior && now - prior.at < 60000) return ++prior.count <= 60;
+  if (localRates.size >= 2048) localRates.delete(localRates.keys().next().value);
+  localRates.set(key, { at: now, count: 1 });
+  return true;
+}
 export default {
-  async fetch(request, env) {
-    const origin = request.headers.get('Origin');
-    const allowed = (env.ALLOWED_ORIGINS ?? '').split(',').map((s) => s.trim());
-    const headers = { Vary: 'Origin', 'Cache-Control': 'no-store' };
+  async fetch(request, env, context) {
+    const origin = request.headers.get('Origin'),
+      allowed = (env.ALLOWED_ORIGINS ?? '').split(',').map((s) => s.trim());
+    const headers = {
+      Vary: 'Origin',
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+    };
     const reply = (body, status = 200) => Response.json(body, { status, headers });
     if (!origin || !allowed.includes(origin)) return reply({ error: 'Origin unavailable.' }, 403);
     headers['Access-Control-Allow-Origin'] = origin;
@@ -45,44 +92,134 @@ export default {
         headers: { ...headers, 'Access-Control-Allow-Methods': 'GET, OPTIONS' },
       });
     if (request.method !== 'GET') return reply({ error: 'Use GET.' }, 405);
-    const { pathname, searchParams } = new URL(request.url);
-    const type = searchParams.get('type');
+    if (request.url.length > 1024) return reply({ error: 'Request is too long.' }, 400);
+    const url = new URL(request.url),
+      { pathname, searchParams } = url,
+      type = searchParams.get('type');
     if (!['movie', 'tv'].includes(type)) return reply({ error: 'Invalid media type.' }, 400);
     let target;
-    if (pathname === '/search') {
-      const q = (searchParams.get('q') ?? '').trim();
-      if (!q || q.length > 160) return reply({ error: 'Enter 1–160 characters.' }, 400);
-      target = new URL(api + '/search/' + type);
-      target.searchParams.set('query', q);
-      target.searchParams.set('include_adult', 'false');
-    } else if (pathname === '/details') {
-      const id = searchParams.get('id');
-      if (!/^[1-9]\d{0,12}$/.test(id ?? '')) return reply({ error: 'Invalid title ID.' }, 400);
-      target = new URL(api + '/' + type + '/' + id);
-    } else return reply({ error: 'Unknown route.' }, 404);
-    if (!env.TMDB_READ_TOKEN) return reply({ error: 'TMDB search needs configuration.' }, 503);
-    target.searchParams.set('language', 'en-US');
     try {
+      if (pathname === '/discover')
+        target = discoveryTarget(searchParams, new Date().toISOString().slice(0, 10));
+      else if (['/search', '/details'].includes(pathname)) {
+        const keys = new Set(['type', pathname === '/search' ? 'q' : 'id']);
+        for (const k of searchParams.keys())
+          if (!keys.has(k) || searchParams.getAll(k).length !== 1)
+            throw Error('Unsupported parameter.');
+        if (pathname === '/search') {
+          const q = (searchParams.get('q') ?? '').trim();
+          if (!q || q.length > 160) throw Error('Enter 1–160 characters.');
+          target = new URL(api + '/search/' + type);
+          target.searchParams.set('query', q);
+          target.searchParams.set('include_adult', 'false');
+        } else {
+          const id = searchParams.get('id');
+          if (!/^[1-9]\d{0,12}$/.test(id ?? '')) throw Error('Invalid title ID.');
+          target = new URL(api + '/' + type + '/' + id);
+        }
+        target.searchParams.set('language', 'en-US');
+      } else return reply({ error: 'Unknown route.' }, 404);
+    } catch (error) {
+      return reply({ error: error.message }, 400);
+    }
+    if (!env.TMDB_READ_TOKEN) return reply({ error: 'TMDB search needs configuration.' }, 503);
+    if (pathname === '/discover' && !env.CATALOG_LIMITER)
+      return reply({ error: 'Discover needs rate-limit configuration.' }, 503);
+    try {
+      if (!(await permitted(request, env))) {
+        headers['Retry-After'] = '60';
+        return reply({ error: 'Please try again in a minute.' }, 429);
+      }
+    } catch {
+      return reply({ error: 'Catalog protection is temporarily unavailable.' }, 503);
+    }
+    const cache = pathname === '/discover' ? globalThis.caches?.default : null;
+    const key = new Request(
+      url.origin + '/__catalog-discovery-v1?' + target.searchParams.toString() + '&type=' + type
+    );
+    if (cache) {
+      try {
+        const hit = await cache.match(key);
+        if (hit) {
+          headers['Cache-Control'] = 'public, max-age=300';
+          return reply(await hit.json());
+        }
+      } catch {
+        /* Cache availability must not break catalog access. */
+      }
+    }
+    if (active >= 12) {
+      headers['Retry-After'] = '3';
+      return reply({ error: 'Catalog busy. Try again shortly.' }, 503);
+    }
+    active++;
+    try {
+      const signal = AbortSignal.any([request.signal, AbortSignal.timeout(7000)]);
       const upstream = await fetch(target, {
         headers: { Authorization: 'Bearer ' + env.TMDB_READ_TOKEN, Accept: 'application/json' },
         redirect: 'manual',
-        signal: AbortSignal.timeout(7000),
+        signal,
       });
       if (!upstream.ok) {
-        const status = upstream.status === 429 ? 429 : upstream.status === 404 ? 404 : 502;
-        return reply({ error: 'TMDB is currently unavailable.' }, status);
+        await upstream.body?.cancel().catch(() => {});
+        if (upstream.status === 429) headers['Retry-After'] = '60';
+        return reply(
+          { error: 'TMDB is currently unavailable.' },
+          upstream.status === 429 ? 429 : upstream.status === 404 ? 404 : 502
+        );
       }
-      const raw = await upstream.json();
-      if (pathname === '/search') {
-        const results = raw.results.map((record) => mapTitle(record, type)).filter(Boolean);
-        return reply({ results });
+      const raw = await limitedJSON(upstream);
+      if (pathname === '/details') {
+        const item = mapTitle(raw, type);
+        if (!item || item.tmdbId !== Number(searchParams.get('id')))
+          return reply({ error: 'Invalid details response.' }, 502);
+        return reply({ item });
       }
-      const item = mapTitle(raw, type);
-      if (!item || item.tmdbId !== Number(searchParams.get('id')))
-        return reply({ error: 'Invalid details response.' }, 502);
-      return reply({ item });
+      if (!Array.isArray(raw.results)) return reply({ error: 'Invalid catalog response.' }, 502);
+      let results = raw.results
+        .slice(0, 20)
+        .filter((r) => r && r.adult !== true)
+        .map((r) => {
+          const item = mapTitle(r, type);
+          if (!item || pathname !== '/discover') return item;
+          item.metadata.genres = item.metadata.genres.map((g) => ({
+            ...g,
+            name: g.name || genreLabel(type, g.id),
+          }));
+          return {
+            ...item,
+            quality: {
+              average:
+                Number.isFinite(r.vote_average) && r.vote_average >= 0 && r.vote_average <= 10
+                  ? r.vote_average
+                  : null,
+              votes: Number.isSafeInteger(r.vote_count) && r.vote_count >= 0 ? r.vote_count : 0,
+            },
+          };
+        })
+        .filter(Boolean);
+      if (pathname === '/search') return reply({ results });
+      const body = {
+        results,
+        page: Number(searchParams.get('page') || 1),
+        pages: Math.min(
+          maxPage,
+          Number.isSafeInteger(raw.total_pages) && raw.total_pages > 0 ? raw.total_pages : 1
+        ),
+      };
+      headers['Cache-Control'] = 'public, max-age=300';
+      if (cache) {
+        const stored = cache
+          .put(key, Response.json(body, { headers: { 'Cache-Control': 'public, max-age=900' } }))
+          .catch(() => {});
+        if (context?.waitUntil) context.waitUntil(stored);
+        else await stored;
+      }
+      return reply(body);
     } catch {
-      return reply({ error: 'TMDB did not respond in time.' }, 503);
+      return reply({ error: 'TMDB did not respond with a usable catalog. Try again.' }, 503);
+    } finally {
+      active--;
     }
   },
 };

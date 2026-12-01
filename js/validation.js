@@ -106,7 +106,7 @@ export function validDate(value, dayOnly = false) {
   return Number.isFinite(+day) && day.toISOString().slice(0, 10) === match[1];
 }
 
-function validateMetadata(meta) {
+export function validateMetadata(meta) {
   if (meta === null || meta === undefined) return;
   check(object(meta), 'Metadata must be an object or null.');
   for (const k of ['title', 'originalTitle', 'overview']) {
