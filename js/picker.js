@@ -60,7 +60,7 @@ function schedule() {
       const hits = await search(type.value, term, signal);
       if (signal.aborted) return;
       status.textContent = hits.length
-        ? 'Select the title you watched.'
+        ? 'Choose the matching title.'
         : 'No titles found. Try the original title or a different spelling.';
       const batch = document.createDocumentFragment();
       for (const item of hits) {

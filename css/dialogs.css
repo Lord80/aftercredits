@@ -953,6 +953,10 @@ dialog h2 {
 #detail-added {
   margin-left: auto;
 }
+#detail-edit {
+  margin-top: 4px;
+  color: var(--accent-dark);
+}
 #editor {
   width: min(920px, calc(100% - 36px));
   margin: auto auto clamp(18px, 9vh, 105px);

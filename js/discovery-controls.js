@@ -118,6 +118,14 @@ export function setupDiscovery({ getState, getRows, update }) {
     for (const prefix of Object.keys(ranges))
       for (const edge of ['From', 'To']) form.elements[prefix + edge].value = draft[prefix + edge];
     preview();
+    byId('filter-more').open = [
+      'watchedFrom',
+      'watchedTo',
+      'addedFrom',
+      'addedTo',
+      'source',
+      'missing',
+    ].some((key) => Boolean(draft[key]));
   }
   trigger.onclick = () => {
     if (closing || dialog.open) return;

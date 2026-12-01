@@ -309,7 +309,6 @@ function openPanel(action, film, button) {
   byId('watch-destination').hidden = !!film || !journalReady();
   syncDestination();
   byId('editor-heading').textContent = film ? 'Edit title' : 'Add a title';
-  byId('save').textContent = film ? 'Save changes' : 'Save title';
   title.value = film?.title || '';
   rating.value = film?.rating ?? 7;
   formError.textContent = '';
@@ -328,8 +327,22 @@ function syncDestination() {
   const later = isLater();
   editor.querySelector('.rating-bay').hidden = later;
   editor.querySelector('.future-ticket').hidden = !later;
+  byId('save').textContent = subject ? 'Save changes' : later ? 'Save to watchlist' : 'Save title';
 }
 byId('watch-destination').onchange = syncDestination;
+byId('detail-edit').onclick = async () => {
+  if (busy) return;
+  busy = true;
+  const id = subject,
+    caller = opener;
+  try {
+    await closePanel(byId('detail-dialog'));
+    const entry = snapshot().items.find((item) => item.id === id);
+    if (entry) openPanel('edit', entry, caller);
+  } finally {
+    busy = false;
+  }
+};
 function clearDuplicate() {
   duplicateId = null;
   byId('open-duplicate').hidden = true;
@@ -402,22 +415,35 @@ async function submit(event) {
   const dialog = event.target.closest('dialog');
   const deleting = dialog === confirm;
   const action = deleting ? 'delete' : subject ? 'edit' : 'add';
+  const submitButton = event.target.querySelector('[type="submit"]');
+  const restingLabel = submitButton.textContent;
+  const later = isLater();
+  // A contended archive lock must not look like an unresponsive Save button.
+  function pending(value) {
+    if (value) event.target.setAttribute('aria-busy', 'true');
+    else event.target.removeAttribute('aria-busy');
+    submitButton.disabled = value;
+    submitButton.textContent = value ? (deleting ? 'Removing…' : 'Saving…') : restingLabel;
+    for (const control of dialog.querySelectorAll('[data-dismiss]')) control.disabled = value;
+    if (!deleting) dialog.querySelector('.editor-body').inert = value;
+  }
   try {
     const picked = deleting ? {} : selection();
+    pending(true);
     const savedId = await changeMovie({
       action,
       id: subject,
       originalEntry,
       ...picked,
-      rating: isLater() ? null : rating.valueAsNumber,
-      ...(!deleting && !subject && isLater() ? { journal: { status: 'planned' } } : {}),
+      rating: later ? null : rating.valueAsNumber,
+      ...(!deleting && !subject && later ? { journal: { status: 'planned' } } : {}),
     });
     await closePanel(dialog, () => {
       if (deleting) removeFrame(opener?.closest('[data-film]'));
       else {
         section = picked.mediaType;
         if (action === 'add') {
-          shelf = isLater() ? 'planned' : 'watched';
+          shelf = later ? 'planned' : 'watched';
           rememberFrame(section, savedId);
           prefs.frames[section] = savedId;
           persistPreferences(prefs);
@@ -428,11 +454,14 @@ async function submit(event) {
       if (action === 'edit') editedFrame(subject);
     });
     feedback(
-      { add: 'Title added to your collection.', edit: 'Title updated.', delete: 'Title removed.' }[
-        action
-      ]
+      {
+        add: later ? 'Saved to your watchlist.' : 'Title added to your collection.',
+        edit: 'Title updated.',
+        delete: 'Title removed.',
+      }[action]
     );
   } catch (error) {
+    pending(false);
     if (!deleting) {
       duplicateId = error.duplicateId;
       byId('open-duplicate').hidden = !duplicateId;
@@ -448,6 +477,7 @@ async function submit(event) {
       feedback(error.message);
     }
   } finally {
+    pending(false);
     busy = false;
   }
 }

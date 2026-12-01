@@ -225,6 +225,10 @@ body[data-shelf='favorites'] .library-card {
   resize: vertical;
   min-height: 80px;
 }
+#journal-form,
+#journal-form :is(input, select, textarea) {
+  scroll-margin-block: 64px max(24px, env(safe-area-inset-bottom));
+}
 #leaf-message {
   font-size: 13px;
   margin: 10px 0 0;

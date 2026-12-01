@@ -225,6 +225,8 @@ export function presentDetails(dialog, entry, { prefix = 'detail', catalog = fal
     entry.rating === null ? 'Watch later' : 'Your rating';
   get('detail-personal').hidden = catalog;
   if (!catalog) {
+    const edit = get('detail-edit');
+    if (edit) edit.textContent = entry.rating === null ? 'Edit title' : 'Edit title & rating';
     get('detail-added').dateTime = entry.added;
     get('detail-added').textContent = 'Added ' + dateLabel.format(new Date(entry.added));
   }

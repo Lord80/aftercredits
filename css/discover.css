@@ -599,6 +599,12 @@
     min-height: 280px;
   }
 }
+@media (pointer: coarse) {
+  .discover-controls select {
+    min-height: 44px;
+    font-size: 16px;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .discover-poster {
     transition: none;
