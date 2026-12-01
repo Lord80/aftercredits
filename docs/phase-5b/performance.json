@@ -1,0 +1,242 @@
+{
+  "chromium": "156.0.8078.79",
+  "measured_on": "2026-12-01",
+  "baseline_commit": "a7d1c15",
+  "method": "Five alternating fresh-context runs per revision on localhost, 1152x760, reduced motion, no CPU/network throttling, identical 1000-title manual archive. Editor and lazy dialog measurements include forced layout. Poster step includes synchronous forced layout; search includes result rendering. Catalog is intercepted with identical fixtures. No production network timing is measured. Two batches retained because startup variation warranted a second sample; medians below include all ten runs per revision.",
+  "batches": [
+    {
+      "phase_5a_a7d1c15": [
+        {
+          "ready_ms": 211.3,
+          "mounted": 72,
+          "editor_ms": 30.1,
+          "poster_step_ms": 4.6,
+          "search_ms": 45.5,
+          "insights_ms": 73.2,
+          "discover_ms": 129,
+          "discovery_requests": 1
+        },
+        {
+          "ready_ms": 122,
+          "mounted": 72,
+          "editor_ms": 22,
+          "poster_step_ms": 4.2,
+          "search_ms": 21,
+          "insights_ms": 73.4,
+          "discover_ms": 93.7,
+          "discovery_requests": 1
+        },
+        {
+          "ready_ms": 182.6,
+          "mounted": 72,
+          "editor_ms": 21.9,
+          "poster_step_ms": 4.1,
+          "search_ms": 21.3,
+          "insights_ms": 65.5,
+          "discover_ms": 113.9,
+          "discovery_requests": 1
+        },
+        {
+          "ready_ms": 160.8,
+          "mounted": 72,
+          "editor_ms": 19.2,
+          "poster_step_ms": 3.7,
+          "search_ms": 31.3,
+          "insights_ms": 68.1,
+          "discover_ms": 86.8,
+          "discovery_requests": 1
+        },
+        {
+          "ready_ms": 166.7,
+          "mounted": 72,
+          "editor_ms": 19.4,
+          "poster_step_ms": 4.2,
+          "search_ms": 26.5,
+          "insights_ms": 67.3,
+          "discover_ms": 105.2,
+          "discovery_requests": 1
+        }
+      ],
+      "phase_5b": [
+        {
+          "ready_ms": 203.5,
+          "mounted": 72,
+          "editor_ms": 30.6,
+          "poster_step_ms": 5,
+          "search_ms": 31.1,
+          "insights_ms": 70.3,
+          "discover_ms": 86.5,
+          "discovery_requests": 1
+        },
+        {
+          "ready_ms": 223.8,
+          "mounted": 72,
+          "editor_ms": 19.3,
+          "poster_step_ms": 5.5,
+          "search_ms": 18,
+          "insights_ms": 56.3,
+          "discover_ms": 94,
+          "discovery_requests": 1
+        },
+        {
+          "ready_ms": 147.6,
+          "mounted": 72,
+          "editor_ms": 19.8,
+          "poster_step_ms": 4.1,
+          "search_ms": 16.7,
+          "insights_ms": 59.6,
+          "discover_ms": 82.3,
+          "discovery_requests": 1
+        },
+        {
+          "ready_ms": 182.4,
+          "mounted": 72,
+          "editor_ms": 18.9,
+          "poster_step_ms": 4.5,
+          "search_ms": 25.6,
+          "insights_ms": 68.4,
+          "discover_ms": 92,
+          "discovery_requests": 1
+        },
+        {
+          "ready_ms": 189.5,
+          "mounted": 72,
+          "editor_ms": 22.5,
+          "poster_step_ms": 3.8,
+          "search_ms": 15.5,
+          "insights_ms": 52.7,
+          "discover_ms": 87.2,
+          "discovery_requests": 1
+        }
+      ]
+    },
+    {
+      "phase_5a_a7d1c15": [
+        {
+          "ready_ms": 185,
+          "mounted": 72,
+          "editor_ms": 29.4,
+          "poster_step_ms": 5.7,
+          "search_ms": 26.7,
+          "insights_ms": 73.4,
+          "discover_ms": 97.6,
+          "discovery_requests": 1
+        },
+        {
+          "ready_ms": 167.3,
+          "mounted": 72,
+          "editor_ms": 21.7,
+          "poster_step_ms": 4.8,
+          "search_ms": 29.4,
+          "insights_ms": 74.4,
+          "discover_ms": 76.3,
+          "discovery_requests": 1
+        },
+        {
+          "ready_ms": 171.4,
+          "mounted": 72,
+          "editor_ms": 19.6,
+          "poster_step_ms": 4.2,
+          "search_ms": 18.9,
+          "insights_ms": 78.5,
+          "discover_ms": 94.8,
+          "discovery_requests": 1
+        },
+        {
+          "ready_ms": 186.3,
+          "mounted": 72,
+          "editor_ms": 18.6,
+          "poster_step_ms": 4,
+          "search_ms": 23,
+          "insights_ms": 53.1,
+          "discover_ms": 95.2,
+          "discovery_requests": 1
+        },
+        {
+          "ready_ms": 176.3,
+          "mounted": 72,
+          "editor_ms": 19.5,
+          "poster_step_ms": 5.3,
+          "search_ms": 22.3,
+          "insights_ms": 62.3,
+          "discover_ms": 78.1,
+          "discovery_requests": 1
+        }
+      ],
+      "phase_5b": [
+        {
+          "ready_ms": 196.4,
+          "mounted": 72,
+          "editor_ms": 23.7,
+          "poster_step_ms": 3.8,
+          "search_ms": 34.4,
+          "insights_ms": 78.8,
+          "discover_ms": 91.3,
+          "discovery_requests": 1
+        },
+        {
+          "ready_ms": 120.1,
+          "mounted": 72,
+          "editor_ms": 20.4,
+          "poster_step_ms": 4.4,
+          "search_ms": 14.5,
+          "insights_ms": 79.9,
+          "discover_ms": 100.9,
+          "discovery_requests": 1
+        },
+        {
+          "ready_ms": 132.3,
+          "mounted": 72,
+          "editor_ms": 19.4,
+          "poster_step_ms": 3.8,
+          "search_ms": 24.4,
+          "insights_ms": 109.4,
+          "discover_ms": 101.9,
+          "discovery_requests": 1
+        },
+        {
+          "ready_ms": 166.2,
+          "mounted": 72,
+          "editor_ms": 19.3,
+          "poster_step_ms": 3.9,
+          "search_ms": 16.4,
+          "insights_ms": 55.6,
+          "discover_ms": 97.8,
+          "discovery_requests": 1
+        },
+        {
+          "ready_ms": 131,
+          "mounted": 72,
+          "editor_ms": 20.3,
+          "poster_step_ms": 4.1,
+          "search_ms": 18.7,
+          "insights_ms": 56.9,
+          "discover_ms": 74.4,
+          "discovery_requests": 1
+        }
+      ]
+    }
+  ],
+  "medians": {
+    "phase_5a_a7d1c15": {
+      "ready_ms": 173.85,
+      "mounted": 72.0,
+      "editor_ms": 20.65,
+      "poster_step_ms": 4.2,
+      "search_ms": 24.75,
+      "insights_ms": 70.65,
+      "discover_ms": 95.0,
+      "discovery_requests": 1.0
+    },
+    "phase_5b": {
+      "ready_ms": 174.3,
+      "mounted": 72.0,
+      "editor_ms": 20.05,
+      "poster_step_ms": 4.1,
+      "search_ms": 18.35,
+      "insights_ms": 64.0,
+      "discover_ms": 91.65,
+      "discovery_requests": 1.0
+    }
+  }
+}

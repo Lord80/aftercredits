@@ -1,5 +1,5 @@
 """Exercise a previous release -> current service-worker upgrade on one disposable origin.
-Pass a checkout of the configured Phase 4A.1, 4A.2, 4B or 4C release as the first argument.
+Pass a checkout of the configured Phase 4A.1 through Phase 5A release as the first argument.
 """
 
 import json
@@ -115,7 +115,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Fixture) as server, sync_playwright()
         const w=r.installing;if(!w)throw Error('No pending upgrade');
         w.onstatechange=()=>{if(w.state==='installed')resolve();if(w.state==='redundant')reject(Error('Install failed'))}
       })}""")
-    assert not page.locator("#discover-open").count()
+    assert not page.locator("#detail-edit").count()
     observer = context.new_page()
     observer.goto(urlsplit_origin + "/upgrade-check.html")
     observer.evaluate(
@@ -156,6 +156,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Fixture) as server, sync_playwright()
     expect(page.locator("[data-layout=gallery]")).to_have_attribute("aria-pressed", "true")
     expect(page.locator("#query")).to_have_value("archive")
     page.locator("#filter-open").click()
+    page.locator("#filter-more summary").click()
     page.locator("[name=source]").select_option("manual")
     page.locator("#discovery-form [type=submit]").click()
     page.locator(".library-card [data-action=edit]").click()

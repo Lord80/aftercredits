@@ -32,6 +32,7 @@ export function setupJournalLeaf(refresh) {
     byId('edit-journal').hidden = !writable;
     byId('leaf-message').textContent = '';
     form.hidden = true;
+    byId('detail-edit').hidden = false;
     form.previousElementSibling.hidden = false;
   }
   function edit(watching) {
@@ -46,8 +47,18 @@ export function setupJournalLeaf(refresh) {
     byId('leaf-message').textContent = '';
     form.hidden = false;
     form.previousElementSibling.hidden = true;
+    // Read mode and edit mode are alternatives, not two copies of the same entry.
+    byId('leaf-notes').hidden = true;
+    byId('viewed-date').hidden = true;
+    byId('detail-edit').hidden = true;
     heart.hidden = true;
-    (watching ? score : byId('notes-input')).focus();
+    const field = watching ? score : byId('notes-input');
+    field.focus({ preventScroll: true });
+    const available = Math.min(window.innerHeight, window.visualViewport?.height || Infinity);
+    // Reveal the whole compact form where it fits; a short keyboard viewport
+    // should prioritize the focused field instead of jumping to the last action.
+    const target = form.getBoundingClientRect().height < available - 88 ? form : field;
+    target.scrollIntoView({ block: 'nearest', behavior: 'instant' });
   }
   byId('mark-watched').onclick = () => edit(true);
   byId('edit-journal').onclick = () => edit(false);

@@ -463,27 +463,38 @@
               /></label>
             </div>
           </fieldset>
-          <fieldset id="discovery-watched">
-            <legend>Date watched</legend>
+          <details id="filter-more">
+            <summary>Dates &amp; metadata</summary>
+            <fieldset id="discovery-watched">
+              <legend>Date watched</legend>
+              <div class="filter-fields">
+                <label
+                  >From<input name="watchedFrom" type="date" min="0001-01-01" max="9999-12-31"
+                /></label>
+                <label
+                  >Through<input name="watchedTo" type="date" min="0001-01-01" max="9999-12-31"
+                /></label>
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend>Date added <small>UTC</small></legend>
+              <div class="filter-fields">
+                <label
+                  >From<input
+                    name="addedFrom"
+                    type="date"
+                    min="0001-01-01"
+                    max="9999-12-31" /></label
+                ><label
+                  >Through<input name="addedTo" type="date" min="0001-01-01" max="9999-12-31"
+                /></label>
+              </div>
+            </fieldset>
             <div class="filter-fields">
-              <label>From<input name="watchedFrom" type="date" min="0001-01-01" max="9999-12-31" /></label>
-              <label>Through<input name="watchedTo" type="date" min="0001-01-01" max="9999-12-31" /></label>
+              <label>Entry source<select name="source"></select></label
+              ><label>Metadata<select name="missing"></select></label>
             </div>
-          </fieldset>
-          <fieldset>
-            <legend>Date added <small>UTC</small></legend>
-            <div class="filter-fields">
-              <label
-                >From<input name="addedFrom" type="date" min="0001-01-01" max="9999-12-31" /></label
-              ><label
-                >Through<input name="addedTo" type="date" min="0001-01-01" max="9999-12-31"
-              /></label>
-            </div>
-          </fieldset>
-          <div class="filter-fields">
-            <label>Entry source<select name="source"></select></label
-            ><label>Metadata<select name="missing"></select></label>
-          </div>
+          </details>
         </div>
         <footer class="filter-foot">
           <button type="button" id="reset-draft" class="text-button">Reset filters</button
@@ -672,6 +683,7 @@
               </div>
               <time id="detail-added"></time>
             </div>
+            <button type="button" id="detail-edit" class="text-button">Edit title &amp; rating</button>
           </div>
           <section id="journal-leaf" aria-labelledby="leaf-title" hidden>
             <header>

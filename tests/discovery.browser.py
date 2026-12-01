@@ -132,6 +132,7 @@ def check(browser, mobile):
     form = page.locator("#discovery-form")
     form.locator("#filter-decade").select_option("1990")
     form.locator("[data-preset=highest]").click()
+    form.locator("#filter-more summary").click()
     form.locator("[name=addedFrom]").fill("2024-01-03")
     form.locator("[name=addedTo]").fill("2024-01-06")
     form.locator("[name=missing]").select_option("backdrop")
