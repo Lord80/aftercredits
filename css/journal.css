@@ -370,7 +370,7 @@ body[data-shelf='planned'] :is(#discovery-rating, #discovery-watched, [data-pres
   display: none;
 }
 
-#insights-open {
+:is(#insights-open, #discover-open) {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -385,16 +385,16 @@ body[data-shelf='planned'] :is(#discovery-rating, #discovery-watched, [data-pres
     inset 0 1px white,
     0 3px 12px #1e44451a;
 }
-#insights-open .icon {
+:is(#insights-open, #discover-open) .icon {
   width: 18px;
   height: 18px;
 }
-@media (max-width: 620px) {
-  #insights-open {
+@media (max-width: 900px) {
+  :is(#insights-open, #discover-open) {
     padding: 9px;
     min-width: 38px;
   }
-  #insights-open span {
+  :is(#insights-open, #discover-open) span {
     display: none;
   }
 }

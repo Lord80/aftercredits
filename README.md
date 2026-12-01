@@ -14,6 +14,8 @@ Phase 4B adds **Watchlist**, **Hall of Fame**, private notes, viewing dates and 
 
 **Insights** brings Cinema DNA, viewing facts and a cinematic Wrapped into one private, offline-capable experience. Explore genre frequency versus personal ratings, open matching collection filters, choose an actual viewing period and download an aggregate share card. [Insights guide, captures and measurements](docs/phase-4c/)
 
+**Discover** adds a small For You selection and a focused Explore view, with direct saves to the existing watchlist. Ranking stays local and explains its strongest supported signals. Live discovery requires the accompanying Worker update and rate-limit binding. [Discover guide, captures and exact deployment steps](docs/phase-5a/)
+
 ## What works
 
 | Capability | Availability |

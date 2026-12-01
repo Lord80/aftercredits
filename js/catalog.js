@@ -1,7 +1,8 @@
+import { validateMetadata, validType } from './validation.js';
 import { catalogOrigin } from './config.js';
 
 export const configured = Boolean(catalogOrigin);
-async function request(path, params, signal) {
+export async function request(path, params, signal = new AbortController().signal) {
   const url = new URL(path, catalogOrigin);
   url.search = new URLSearchParams(params);
   const timeout = AbortSignal.timeout(9500);
@@ -37,4 +38,45 @@ export function imageUrl(path, size) {
   return typeof path === 'string' && /^\/[\w.-]+\.(jpg|png|webp)$/i.test(path)
     ? 'https://image.tmdb.org/t/p/' + size + path
     : '';
+}
+
+// Discover saves the same catalog metadata shape as the existing picker. Unknown
+// transport fields and audience scores never enter a personal collection entry.
+export function validatedItem(item, type) {
+  if (
+    !item ||
+    !validType(type) ||
+    item.mediaType !== type ||
+    !Number.isSafeInteger(item.tmdbId) ||
+    item.tmdbId < 1 ||
+    typeof item.metadata?.title !== 'string' ||
+    !item.metadata.title.trim()
+  )
+    throw Error('Invalid catalog title.');
+  const metadata = {};
+  for (const field of [
+    'title',
+    'originalTitle',
+    'releaseDate',
+    'originalLanguage',
+    'overview',
+    'genres',
+    'posterPath',
+    'backdropPath',
+  ])
+    if (field in item.metadata) metadata[field] = item.metadata[field];
+  validateMetadata(metadata);
+  const labels = [
+    ...Object.values(metadata).filter((value) => typeof value === 'string'),
+    ...(metadata.genres || []).map((g) => g.name || ''),
+  ];
+  if (labels.some((value) => /[\u0000\uD800-\uDFFF]/u.test(value)))
+    throw Error('Invalid catalog text.');
+  // Copy only the supported genre fields too.
+  if (metadata.genres)
+    metadata.genres = metadata.genres.map((g) => ({
+      id: g.id,
+      ...(g.name ? { name: g.name } : {}),
+    }));
+  return { tmdbId: item.tmdbId, mediaType: type, metadata };
 }

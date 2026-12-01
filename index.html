@@ -36,6 +36,10 @@
   </head>
   <body>
     <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <symbol id="discover-icon" viewBox="0 0 24 24">
+        <path d="m12 2 2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5Z" />
+        <circle cx="12" cy="12" r="2" />
+      </symbol>
       <symbol id="insights-icon" viewBox="0 0 24 24">
         <circle cx="12" cy="12" r="8" />
         <path d="M4 12h16M12 4v16M7 7l10 10" />
@@ -150,6 +154,9 @@
             <span>Avg. rating</span>
           </div>
         </div>
+        <button type="button" id="discover-open" aria-label="Discover" aria-haspopup="dialog" aria-controls="discover-dialog">
+          <svg class="icon" aria-hidden="true"><use href="#discover-icon" /></svg><span>Discover</span>
+        </button>
         <button
           type="button"
           id="insights-open"
