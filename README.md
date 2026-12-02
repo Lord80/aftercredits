@@ -2,6 +2,8 @@
 
 A personal watch journal for movies and TV series. The static frontend runs on GitHub Pages. A small Cloudflare Worker handles optional TMDB catalog requests. Guest collections stay in the browser. Account holders can sign in to a private cross-device archive with Supabase.
 
+Before inviting beta users, follow the [production readiness audit and operator checklist](docs/phase-6a/). It includes verified security fixes, isolated test results, backup/restore procedures and the remaining deployment gates.
+
 The journal opens onto a screening room overlooking the cinema street. Browse mounted posters, jump to a title in the filmstrip, or open its full-window projection. Swipe, use the arrow keys or choose a print to bring it forward. **Ambient motion** in the footer pauses the moving weather. [Final visual and performance review](docs/phase-2e/) · [Motion design](docs/phase-2d/) · [Screening room layout](docs/screening-room/) · [Earlier spatial design](docs/phase-2c-1/) · [Splice identity](docs/phase-2b/) · [Cinema street](docs/phase-2a/)
 
 Use **Gallery** to browse by poster or **Compact** for a denser list. Search personal, catalog and original titles, then open **Filters** to narrow the current section. Views and filters work offline and stay on this device. [Discovery guide, screenshots and performance measurements](docs/phase-4a/)

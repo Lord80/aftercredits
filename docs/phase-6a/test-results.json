@@ -1,0 +1,92 @@
+{
+  "baseline_commit": "036474b",
+  "isolation": "Fresh Chromium contexts, intercepted catalog responses and disposable local services; no production account access.",
+  "node": {
+    "tests": 63,
+    "pass": 63,
+    "fail": 0,
+    "command": "node --test tests/*.test.mjs"
+  },
+  "existing_browser_suites": [
+    {
+      "suite": "accounts",
+      "exit": 0,
+      "seconds": 19.8
+    },
+    {
+      "suite": "center",
+      "exit": 0,
+      "seconds": 18.9
+    },
+    {
+      "suite": "cloud",
+      "exit": 0,
+      "seconds": 34.8
+    },
+    {
+      "suite": "picker",
+      "exit": 0,
+      "seconds": 7.3
+    },
+    {
+      "suite": "journal",
+      "exit": 0,
+      "seconds": 29.7
+    },
+    {
+      "suite": "insights",
+      "exit": 0,
+      "seconds": 37.8
+    },
+    {
+      "suite": "discover",
+      "exit": 0,
+      "seconds": 26.5
+    },
+    {
+      "suite": "vault",
+      "exit": 0,
+      "seconds": 23.4
+    },
+    {
+      "suite": "discovery",
+      "exit": 0,
+      "seconds": 15.8
+    },
+    {
+      "suite": "motion",
+      "exit": 0,
+      "seconds": 15.8
+    },
+    {
+      "suite": "finish",
+      "exit": 0,
+      "seconds": 12.9
+    },
+    {
+      "suite": "perfection",
+      "exit": 0,
+      "seconds": 22.3
+    },
+    {
+      "suite": "upgrade",
+      "exit": 0,
+      "seconds": 9.0
+    }
+  ],
+  "new_checks": {
+    "readiness-browser.log": "PASS: invalid catalog rejection, valid-summary fallback, exact backup, inert markup, reload, desktop/mobile and accessibility.",
+    "readiness-baseline.log": "PASS: baseline backup failure reproduced.",
+    "readiness-integration.log": "PASS: RPC/RLS ownership, profile spoofing, batch atomicity, receipts, direct access denial, anonymous/no-subject denial and forged JWT rejection.\nPASS: disposable full-database dump/restore preserves records, notes, receipt replay and permissions; a rewound client cursor is rejected."
+  },
+  "secret_scan": {
+    "text_objects_scanned": 280,
+    "findings": []
+  },
+  "engines": {
+    "Chromium": "156.0.8078.79; automated suites passed",
+    "Firefox": "Not run: Playwright build 1538 download returned 403 Domain forbidden",
+    "WebKit": "Not run: Playwright build 2336 download returned 403 Domain forbidden"
+  },
+  "accessibility": "AXE_JS enabled with axe-core 4.14.1 on suites that include scans; keyboard, reduced motion and viewport emulation. No manual screen-reader or physical-device pass claimed."
+}

@@ -1,5 +1,5 @@
 """Exercise a previous release -> current service-worker upgrade on one disposable origin.
-Pass a checkout of the configured Phase 4A.1 through Phase 5A release as the first argument.
+Pass a checkout of a configured earlier release as the first argument.
 """
 
 import json
@@ -115,7 +115,12 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Fixture) as server, sync_playwright()
         const w=r.installing;if(!w)throw Error('No pending upgrade');
         w.onstatechange=()=>{if(w.state==='installed')resolve();if(w.state==='redundant')reject(Error('Install failed'))}
       })}""")
-    assert not page.locator("#detail-edit").count()
+    # Feature-specific DOM markers cannot distinguish later maintenance releases.
+    # The controlled client must still receive its old module until it closes.
+    assert (
+        page.evaluate("fetch('./js/catalog.js').then(r=>r.text())")
+        == (BASE / "js/catalog.js").read_text()
+    )
     observer = context.new_page()
     observer.goto(urlsplit_origin + "/upgrade-check.html")
     observer.evaluate(
@@ -191,7 +196,9 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Fixture) as server, sync_playwright()
             title:'Old tab attempted edit',mediaType:'movie',rating:7
           })
         }""")
-        assert old_page.evaluate("localStorage.getItem('aftercredits.collection.v2')") == guest_bytes
+        assert (
+            old_page.evaluate("localStorage.getItem('aftercredits.collection.v2')") == guest_bytes
+        )
         upgraded_cache = dict(cache, version=2)
         old_page.evaluate(
             "([k,v])=>localStorage.setItem(k,v)",
@@ -205,9 +212,9 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Fixture) as server, sync_playwright()
             prefix + uid + ".archive",
         )
         assert protected
-        assert old_page.evaluate("k=>localStorage.getItem(k)", prefix + uid + ".archive") == json.dumps(
-            upgraded_cache
-        )
+        assert old_page.evaluate(
+            "k=>localStorage.getItem(k)", prefix + uid + ".archive"
+        ) == json.dumps(upgraded_cache)
         old.close()
     browser.close()
 print(

@@ -226,7 +226,7 @@ def stack(registration=False):
         ):
             checks = checks.replace(fixture, user[2])
         sql(checks)
-        yield dict(auth=auth, rest=rest, mail=smtp, users=users, sql=sql)
+        yield dict(auth=auth, rest=rest, mail=smtp, users=users, sql=sql, database_container=db)
     finally:
         # All names include this invocation's random prefix. Remove only this test's containers and volumes.
         for container in reversed(containers):

@@ -7,6 +7,7 @@ import {
   validEntry,
   legacyEntry,
   identity,
+  requireEntries,
 } from './validation.js';
 import { noteChanges } from './vault-status.js';
 export { cleanTitle, titleKey, validRating, validType } from './validation.js';
@@ -168,6 +169,11 @@ export function changeMovie({
       throw new Error('Journal changes are waiting for this archive to finish upgrading.');
     const cleaned = title === undefined && existing ? existing.title : cleanTitle(title ?? '');
     if (!cleaned) throw new Error('Enter a title.');
+    if (
+      cleaned !== existing?.title &&
+      (cleaned.length > 65536 || /[\u0000\uD800-\uDFFF]/u.test(cleaned))
+    )
+      throw new Error('This title contains invalid text or is too long.');
 
     const type = existing?.mediaType ?? mediaType;
     const tmdbId = existing ? existing.tmdbId : (match?.tmdbId ?? null);
@@ -214,20 +220,18 @@ export function changeMovie({
       const newId =
         globalThis.crypto?.randomUUID?.() ??
         Date.now().toString(36) + Math.random().toString(36).slice(2);
-      write(
-        [
-          {
-            id: newId,
-            mediaType: type,
-            tmdbId,
-            metadata: match?.metadata ?? null,
-            ...patch,
-            added: new Date().toISOString(),
-          },
-          ...items,
-        ],
-        1
-      );
+      const entry = {
+        id: newId,
+        mediaType: type,
+        tmdbId,
+        metadata: match?.metadata ?? null,
+        ...patch,
+        added: new Date().toISOString(),
+      };
+      // Validate the new record before touching storage. Historical reader
+      // compatibility stays unchanged; never rewrite or discard older entries.
+      requireEntries([entry]);
+      write([entry, ...items], 1);
       return newId;
     }
   });

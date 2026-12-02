@@ -7,7 +7,7 @@ const scope = self.registration.scope;
 const cachePrefix = 'aftercredits-shell:' + scope + ':';
 const cacheName =
   cachePrefix +
-  '5b-polish.1:' +
+  '6a-readiness.1:' +
   projectUrl +
   ':' +
   publishableKey +

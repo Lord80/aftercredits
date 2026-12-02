@@ -92,3 +92,52 @@ test('unsupported, damaged and partial archives are protected from destructive u
     assert.equal(values.get(STORAGE_KEY), raw);
   }
 });
+
+test('invalid new metadata and display titles leave existing stored bytes unchanged', async () => {
+  await mutate(selected(1, 'movie'));
+  const original = values.get(STORAGE_KEY);
+  for (const metadata of [
+    { title: 'Invalid fixture', releaseDate: '2024-13-01' },
+    { title: 'Invalid fixture', genres: 'Animation' },
+    { title: 'Invalid fixture', posterPath: '//evil.example/p.jpg' },
+    { title: 'Invalid fixture', secret: 'should not be persisted' },
+  ]) {
+    const args = selected(2, 'movie');
+    args.match.metadata = metadata;
+    await assert.rejects(mutate(args));
+    assert.equal(values.get(STORAGE_KEY), original);
+  }
+  for (const title of ['x'.repeat(65537), 'broken\uD800', 'null\u0000text']) {
+    await assert.rejects(
+      mutate({ title, mediaType: 'movie', rating: 7.5 }),
+      /invalid text|too long/
+    );
+    await assert.rejects(
+      mutate({ action: 'edit', id: snapshot().items[0].id, title }),
+      /invalid text|too long/
+    );
+    assert.equal(values.get(STORAGE_KEY), original);
+  }
+  const { backupText, readBackup } = await import('../js/backup.js');
+  assert.deepEqual(readBackup(backupText(snapshot().items)).entries, snapshot().items);
+});
+
+test('new-write validation does not rewrite or discard compatible historical records', async () => {
+  const historical = {
+    ...legacy,
+    title: 'x'.repeat(65537),
+    mediaType: 'movie',
+    tmdbId: null,
+    metadata: { title: 'Old metadata', releaseDate: '2024-13-01' },
+  };
+  const raw = JSON.stringify({ version: 2, entries: [historical] });
+  values.set(STORAGE_KEY, raw);
+  await initialize();
+  assert.equal(values.get(STORAGE_KEY), raw);
+  assert.deepEqual(snapshot().items, [historical]);
+  await mutate(selected(42, 'tv'));
+  assert.deepEqual(
+    snapshot().items.find((e) => e.id === historical.id),
+    historical
+  );
+});
