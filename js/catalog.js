@@ -18,21 +18,30 @@ export async function request(path, params, signal = new AbortController().signa
   return response.json();
 }
 export async function search(type, q, signal) {
-  const { results } = await request('/search', { type, q }, signal);
-  if (!Array.isArray(results)) throw new Error('TMDB returned an unreadable response.');
-  return results.filter(
-    (item) => item.mediaType === type && item.metadata?.title && Number.isSafeInteger(item.tmdbId)
-  );
+  const data = await request('/search', { type, q }, signal);
+  if (!Array.isArray(data?.results) || data.results.length > 20)
+    throw new Error('TMDB returned an unreadable response.');
+  const results = [];
+  for (const item of data.results) {
+    try {
+      results.push(validatedItem(item, type));
+    } catch {
+      // A malformed hit must not poison the collection or hide other usable titles.
+    }
+  }
+  if (data.results.length && !results.length)
+    throw new Error('TMDB returned an unreadable response. Try again shortly.');
+  return results;
 }
 export async function details(item, signal) {
   const data = await request('/details', { type: item.mediaType, id: item.tmdbId }, signal);
   if (
-    data.item?.tmdbId !== item.tmdbId ||
+    data?.item?.tmdbId !== item.tmdbId ||
     data.item.mediaType !== item.mediaType ||
     !data.item.metadata?.title
   )
     throw new Error('Details unavailable.');
-  return data.item;
+  return validatedItem(data.item, item.mediaType);
 }
 export function imageUrl(path, size) {
   return typeof path === 'string' && /^\/[\w.-]+\.(jpg|png|webp)$/i.test(path)
@@ -40,7 +49,7 @@ export function imageUrl(path, size) {
     : '';
 }
 
-// Discover saves the same catalog metadata shape as the existing picker. Unknown
+// Every catalog entry uses the same validation before it reaches a picker. Unknown
 // transport fields and audience scores never enter a personal collection entry.
 export function validatedItem(item, type) {
   if (
