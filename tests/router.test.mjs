@@ -35,6 +35,10 @@ test('unknown, malformed and nested routes recover without interpreting input', 
     '#//library',
     '#/Library',
     '#/account?token=x',
+    '#/constructor',
+    '#/__proto__',
+    '#/toString',
+    '#/hasOwnProperty',
   ]) {
     assert.deepEqual(parseRoute(hash), {
       page: 'library',
