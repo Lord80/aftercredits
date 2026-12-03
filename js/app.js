@@ -1,3 +1,4 @@
+import { createRouter, parseRoute } from './router.js';
 import { owner, configured, reloadScope, session, sessionKey } from './cloud/scope.js';
 import { setupJournalLeaf } from './journal.js';
 import { setupTonight } from './tonight.js';
@@ -51,6 +52,8 @@ const rating = byId('rating');
 const formError = byId('form-error');
 let movies = [];
 let section = 'movie';
+let activePage = parseRoute(location.hash).page;
+let discoverPanel, insightsPanel, accountPanel, syncModule;
 let shelf = 'watched',
   index = indexCollection([]),
   watchedCount = { movie: 0, tv: 0 },
@@ -65,10 +68,9 @@ function groupShelf() {
   }
 }
 function switchShelf(next) {
-  shelf = next;
-  page = 0;
-  groupShelf();
-  render();
+  return router.navigate(
+    next === 'planned' ? '/watchlist' : next === 'favorites' ? '/library/favorites' : '/library'
+  );
 }
 const showLeaf = setupJournalLeaf((id) => {
   refresh();
@@ -94,6 +96,8 @@ let groups = indexCollection([]),
   groupEntries = { movie: [], tv: [] },
   selected = [],
   page = 0;
+const libraryPages = new Map();
+const libraryPosition = () => [shelf, section, prefs.layout].join(':');
 let lastGroup, lastQuery;
 const controls = setupDiscovery({
   getState: () => queries()[section],
@@ -181,14 +185,37 @@ function refresh(state = snapshot()) {
   statistic(byId('average'), mean, (n) => (n === null ? '—' : n.toFixed(1)));
   drawPick();
   window.dispatchEvent(new Event('archive-updated'));
+  updateSaveStatus();
   render();
 }
 
 function render() {
   cancelAnimationFrame(renderFrame);
+  if (!['library', 'watchlist'].includes(activePage)) return;
   document.body.dataset.shelf = shelf;
   byId('journal-shelves').hidden = !journalReady() && !movies.some((e) => e.cinemaJournal);
   byId('tonight-open').hidden = shelf !== 'planned';
+  byId('library-heading').textContent =
+    shelf === 'planned'
+      ? 'Up next.'
+      : shelf === 'favorites'
+        ? 'Your Hall of Fame.'
+        : 'Your library.';
+  byId('library-eyebrow').textContent =
+    shelf === 'planned'
+      ? 'THE WATCHLIST'
+      : shelf === 'favorites'
+        ? 'PERSONAL FAVORITES'
+        : 'YOUR PERSONAL ARCHIVE';
+  byId('library-deck').textContent =
+    shelf === 'planned'
+      ? 'Good stories, waiting for the right evening.'
+      : shelf === 'favorites'
+        ? 'The ones you chose to keep closest.'
+        : 'The stories you keep coming back to.';
+  byId('planned-count').textContent =
+    groups.movie.length + ' movies · ' + groups.tv.length + ' series waiting';
+  byId('planned-count').hidden = shelf !== 'planned';
   for (const btn of document.querySelectorAll('.shelf-tabs button'))
     btn.setAttribute('aria-pressed', String(btn.dataset.shelf === shelf));
   byId('collection-title').textContent = {
@@ -205,10 +232,10 @@ function render() {
   document.body.dataset.browse = prefs.layout;
   const screening = prefs.layout === 'screening';
   byId('opening').hidden = !screening;
-  byId('collection-title').setAttribute('aria-level', screening ? '2' : '1');
+  byId('collection-title').removeAttribute('aria-level');
   document
     .querySelectorAll('a.brand,a.footer-brand')
-    .forEach((a) => a.setAttribute('href', screening ? '#opening' : '#collection'));
+    .forEach((a) => a.setAttribute('href', '#/library'));
   document
     .querySelectorAll('[data-layout]')
     .forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.layout === prefs.layout)));
@@ -281,6 +308,10 @@ window.visualViewport?.addEventListener('resize', resizeEditor);
 window.visualViewport?.addEventListener('scroll', resizeEditor);
 
 function openPanel(action, film, button) {
+  if (accountPanel?.canLeaveAccount() === false) {
+    feedback('Please wait for this save to finish.');
+    return;
+  }
   subject = film?.id ?? null;
   originalEntry = film;
   opener = button;
@@ -453,6 +484,10 @@ async function submit(event) {
       refresh();
       if (action === 'edit') editedFrame(subject);
     });
+    if (action === 'add') {
+      busy = false;
+      await router.navigate(later ? '/watchlist' : '/library');
+    }
     feedback(
       {
         add: later ? 'Saved to your watchlist.' : 'Title added to your collection.',
@@ -487,7 +522,8 @@ document.addEventListener('click', async (event) => {
   if (!button || busy) return;
   if (button.dataset.shelf) {
     switchShelf(button.dataset.shelf);
-    if (!button.isConnected) document.querySelector('.shelf-tabs [aria-pressed=true]').focus();
+    if (!button.isConnected)
+      document.querySelector('.primary-navigation [aria-current=page]')?.focus();
     return;
   }
   if (button.dataset.section) {
@@ -622,66 +658,21 @@ const ambient = setupAtmosphere();
 refresh(await initialize());
 entrance();
 
-let discoverPanel;
-const discoverButton = byId('discover-open');
-discoverButton.onclick = async () => {
-  if (discoverButton.disabled) return;
-  discoverButton.disabled = true;
-  try {
-    discoverPanel ??= await import('./discover/panel.js');
-    await discoverPanel.openDiscover(
-      discoverButton,
-      {
-        entries: () => snapshot().items,
-        changed: () => refresh(),
-        view: (entry, caller) => openPanel('details', entry, caller),
-      },
-      section
-    );
-  } catch {
-    feedback('Discover could not open. Please try again.');
-  } finally {
-    discoverButton.disabled = false;
-  }
-};
-window.addEventListener('archive-updated', () => discoverPanel?.updateDiscover());
-
-let insightsPanel;
-const insightsButton = byId('insights-open');
-insightsButton.onclick = async () => {
-  if (insightsButton.disabled) return;
-  insightsButton.disabled = true;
-  try {
-    insightsPanel ??= await import('./insights/panel.js');
-    await insightsPanel.openInsights(
-      insightsButton,
-      () => snapshot().items,
-      (filter, media, targetShelf = 'watched') => {
-        shelf = targetShelf;
-        for (const type of ['movie', 'tv']) queries()[type] = { ...defaults(), ...filter };
-        groupShelf();
-        section =
-          media === 'all'
-            ? runQuery(groups.movie, queries().movie).length
-              ? 'movie'
-              : 'tv'
-            : media;
-        page = 0;
-        persistPreferences(prefs);
-        render();
-        const heading = byId('collection-title');
-        heading.tabIndex = -1;
-        heading.focus({ preventScroll: true });
-        heading.scrollIntoView({ block: 'start' });
-      }
-    );
-  } catch {
-    feedback('Insights could not open. Please try again.');
-  } finally {
-    insightsButton.disabled = false;
-  }
-};
-window.addEventListener('archive-updated', () => insightsPanel?.updateInsights());
+window.addEventListener('archive-updated', () => {
+  discoverPanel?.updateDiscover();
+  insightsPanel?.updateInsights();
+});
+function browseFromInsights(filter, media, targetShelf = 'watched') {
+  libraryPages.clear();
+  shelf = targetShelf;
+  for (const type of ['movie', 'tv']) queries()[type] = { ...defaults(), ...filter };
+  groupShelf();
+  section =
+    media === 'all' ? (runQuery(groups.movie, queries().movie).length ? 'movie' : 'tv') : media;
+  page = 0;
+  persistPreferences(prefs);
+  return switchShelf(targetShelf);
+}
 
 const accountButton = byId('account-open');
 function accountLabel() {
@@ -690,28 +681,11 @@ function accountLabel() {
   accountButton.querySelector('span').textContent = name || 'Account';
   accountButton.setAttribute('aria-label', name ? 'Account, ' + name : 'Account');
 }
-async function openAccount(
-  section = owner || !configured ? 'overview' : 'auth',
-  trigger = accountButton
-) {
-  try {
-    const panel = await import('./cloud/panel.js');
-    await panel.openAccount(section, trigger, {
-      refresh,
-      updateVaultControl,
-      ambient,
-      prefs,
-      setLayout,
-      setSort,
-      counts: () => watchedCount,
-      storageNotice: () => byId('storage-note').textContent,
-    });
-  } catch {
-    feedback('Account Center could not open. Try again.');
-  }
+function openAccount(section = '', trigger) {
+  return router.navigate('/account' + (section && section !== 'auth' ? '/' + section : ''));
 }
 accountLabel();
-accountButton.onclick = () => openAccount();
+accountButton.onclick = () => {}; // The shared router owns this link.
 window.addEventListener('account-profile', accountLabel);
 window.addEventListener('storage', (e) => {
   if (e.key === sessionKey) accountLabel();
@@ -750,8 +724,13 @@ if (configured) {
             accountButton.title = 'Account · check local storage';
           }
         };
-        window.addEventListener('cloud-state', attention);
+        syncModule = module;
+        window.addEventListener('cloud-state', () => {
+          attention();
+          updateSaveStatus();
+        });
         attention();
+        updateSaveStatus();
         module.startSync();
       })
       .catch(() => feedback('Cloud sync is unavailable. Your archive is kept locally.'));
@@ -762,7 +741,7 @@ if (configured) {
     }
     if (sessionStorage.getItem('aftercredits.open-account')) {
       sessionStorage.removeItem('aftercredits.open-account');
-      openAccount();
+      queueMicrotask(() => openAccount());
     }
   } catch {}
 }
@@ -772,6 +751,160 @@ const unfinishedConnection = configured && !owner && session()?.id;
 if (unfinishedConnection) {
   import('./cloud/auth.js')
     .then((auth) => auth.resumeConnection(unfinishedConnection))
-    .then(reloadScope)
+    .then(() => {
+      history.replaceState(null, '', '#/library');
+      reloadScope();
+    })
     .catch(() => openAccount());
 }
+
+function updateSaveStatus() {
+  const node = byId('save-status');
+  let text = 'On this device',
+    state = 'local';
+  if (byId('storage-note').textContent) {
+    text = 'Check device storage';
+    state = 'attention';
+  } else if (owner) {
+    try {
+      const s = syncModule?.syncStatus();
+      if (!s || (!s.last && !s.pending && !s.inFlight)) text = 'Opening archive';
+      if (s?.state === 'Offline') {
+        text = 'Offline · on this device';
+        state = 'offline';
+      } else if (['Conflict', 'Error'].includes(s?.state)) {
+        text = 'Needs attention';
+        state = 'attention';
+      } else if (s?.pending || s?.inFlight) {
+        text = 'Saving changes';
+        state = 'saving';
+      } else if (s?.last) {
+        text = 'All changes saved';
+        state = 'saved';
+      }
+    } catch {
+      text = 'Check device storage';
+      state = 'attention';
+    }
+  }
+  node.querySelector('span').textContent = text;
+  node.dataset.state = state;
+  node.setAttribute('aria-label', 'Save status: ' + text);
+}
+const router = createRouter({
+  before() {
+    if (busy || accountPanel?.canLeaveAccount() === false) {
+      feedback('Please wait for this save to finish.');
+      return false;
+    }
+    return true;
+  },
+  leave() {
+    if (['library', 'watchlist'].includes(activePage)) libraryPages.set(libraryPosition(), page);
+    discoverPanel?.leaveDiscover();
+    insightsPanel?.leaveInsights();
+    accountPanel?.leaveAccount();
+    for (const dialog of document.querySelectorAll('dialog[open]')) {
+      if (dialog === editor) stopPicker();
+      dialog.close();
+    }
+    for (const view of document.querySelectorAll('.route-view')) view.hidden = true;
+  },
+  async enter(route, signal) {
+    activePage = route.page;
+    const loading = byId('page-loading');
+    loading.hidden = true;
+    if (route.page === 'library' || route.page === 'watchlist') {
+      shelf =
+        route.page === 'watchlist'
+          ? 'planned'
+          : route.section === 'favorites'
+            ? 'favorites'
+            : 'watched';
+      page = libraryPages.get(libraryPosition()) || 0;
+      groupShelf();
+      byId('library-page').hidden = false;
+      render();
+      return byId('library-heading');
+    }
+    loading.hidden = false;
+    loading.querySelector('h1').textContent =
+      'Opening ' + (route.page === 'account' ? 'your account' : route.page) + '…';
+    loading.querySelector('p').textContent = 'One moment.';
+    if (route.page === 'discover') {
+      discoverPanel ??= await import('./discover/panel.js');
+      if (signal.aborted) return;
+      await discoverPanel.openDiscover(
+        byId('discover-open'),
+        {
+          entries: () => snapshot().items,
+          changed: () => refresh(),
+          view: (entry, caller) => openPanel('details', entry, caller),
+          navigate: (mode) => router.navigate('/discover' + (mode === 'explore' ? '/explore' : '')),
+        },
+        section,
+        route.section,
+        signal
+      );
+    } else if (route.page === 'insights') {
+      insightsPanel ??= await import('./insights/panel.js');
+      if (signal.aborted) return;
+      await insightsPanel.openInsights(
+        byId('insights-open'),
+        () => snapshot().items,
+        browseFromInsights,
+        (mode) => router.navigate('/insights' + (mode === 'viewing' ? '/viewing' : '')),
+        route.section,
+        signal
+      );
+    } else {
+      accountPanel ??= await import('./cloud/panel.js');
+      if (signal.aborted) return;
+      loading.hidden = true;
+      await accountPanel.openAccount(
+        route.section || (owner || !configured ? 'overview' : 'auth'),
+        accountButton,
+        {
+          refresh,
+          updateVaultControl,
+          ambient,
+          prefs,
+          setLayout,
+          setSort,
+          counts: () => watchedCount,
+          storageNotice: () => byId('storage-note').textContent,
+          navigateAccount: (section) => openAccount(section),
+        }
+      );
+    }
+    if (signal.aborted) return;
+    loading.hidden = true;
+    return route.page === 'account' && route.section
+      ? byId('account-heading')
+      : document.querySelector('.route-view:not([hidden]) h1');
+  },
+  failed(error, route) {
+    const loading = byId('page-loading');
+    loading.hidden = false;
+    loading.querySelector('h1').textContent = 'This page couldn’t open.';
+    const retry = document.createElement('button');
+    retry.className = 'button secondary';
+    retry.textContent = 'Try again';
+    retry.onclick = () => location.reload();
+    loading.querySelector('p').replaceChildren('Your collection is unchanged. ', retry);
+    loading.querySelector('h1').focus({ preventScroll: true });
+  },
+});
+byId('collection-search').onclick = async () => {
+  if (!['library', 'watchlist'].includes(activePage)) await router.navigate('/library');
+  if (!['library', 'watchlist'].includes(activePage)) return;
+  query.focus();
+  query.scrollIntoView({ block: 'center', behavior: 'instant' });
+};
+await router.start();
+
+// The skip link moves focus without changing the current page address.
+document.querySelector('.skip').addEventListener('click', (event) => {
+  event.preventDefault();
+  byId('main-content').focus();
+});

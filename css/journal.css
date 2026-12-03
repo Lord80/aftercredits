@@ -374,34 +374,6 @@ body[data-shelf='planned'] :is(#discovery-rating, #discovery-watched, [data-pres
   display: none;
 }
 
-:is(#insights-open, #discover-open) {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 40px;
-  padding: 8px 12px;
-  border: 1px solid #effbf2;
-  border-radius: 24px;
-  background: #e5f0e9db;
-  color: #234952;
-  font-size: 12px;
-  box-shadow:
-    inset 0 1px white,
-    0 3px 12px #1e44451a;
-}
-:is(#insights-open, #discover-open) .icon {
-  width: 18px;
-  height: 18px;
-}
-@media (max-width: 900px) {
-  :is(#insights-open, #discover-open) {
-    padding: 9px;
-    min-width: 38px;
-  }
-  :is(#insights-open, #discover-open) span {
-    display: none;
-  }
-}
 @media (max-width: 430px) {
   .header-inner .brand-lettering {
     display: none;

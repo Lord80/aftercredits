@@ -3,7 +3,7 @@ import { artwork, icon, presentDetails } from '../views.js';
 import { changeMovie, journalReady } from '../collection.js';
 import { assertScope } from '../cloud/scope.js';
 import { planned } from '../validation.js';
-import { showDialog, hideDialog, arrive, timing } from '../motion.js';
+import { arrive, timing, showDialog, hideDialog } from '../motion.js';
 import { genres, languages, periods } from '../../worker/options.mjs';
 import { taste, rank, retrievalPlan, catalogKey } from './engine.js';
 import { discover } from './catalog.js';
@@ -19,16 +19,11 @@ const button = (label, run, cls = 'button secondary') => {
   b.onclick = run;
   return b;
 };
-let dialog,
-  body,
-  status,
-  controls,
-  trigger,
-  options,
-  controller,
-  detailController,
-  styleReady,
-  model;
+let activation = 0;
+let preview,
+  previewTrigger,
+  previewClosing = false;
+let dialog, body, status, controls, options, controller, detailController, styleReady, model;
 let mode = 'you',
   type = 'movie',
   page = 1,
@@ -41,10 +36,9 @@ let mode = 'you',
 let loading = false,
   partial = false,
   failure = '',
-  closing = false,
-  opening = false,
   saving = '',
   selectionFocus = '',
+  selectionControl = 'open',
   lastSignature = '';
 const inputs = {};
 function styles() {
@@ -78,20 +72,16 @@ function saved(item) {
 }
 function announce(text) {
   status.textContent = text;
+  const live = preview?.querySelector('.discover-preview-status');
+  if (live) live.textContent = text;
 }
-async function close() {
-  if (closing) return false;
-  closing = true;
+export function leaveDiscover() {
+  activation++;
   controller?.abort();
   detailController?.abort();
-  try {
-    await hideDialog(dialog, trigger);
-    trigger.focus({ preventScroll: true });
-    return true;
-  } finally {
-    closing = false;
-    loading = false;
-  }
+  loading = false;
+  if (preview?.open) preview.close();
+  if (dialog) dialog.hidden = true;
 }
 function subtitle(item) {
   return [
@@ -141,7 +131,7 @@ function refreshProfile() {
   return entries;
 }
 async function load() {
-  if (!dialog.open || closing) return;
+  if (dialog.hidden) return;
   controller?.abort();
   detailController?.abort();
   selected = null;
@@ -196,17 +186,14 @@ async function load() {
 }
 function chooseMode(next) {
   if (mode === next && !selected) return;
-  mode = next;
-  page = 1;
-  updateControls();
-  load();
+  options.navigate(next);
 }
 function updateControls() {
   for (const tab of dialog.querySelectorAll('[data-discover-tab]'))
     tab.setAttribute('aria-pressed', String(tab.dataset.discoverTab === mode));
   for (const key of ['genre', 'language', 'period'])
-    inputs[key].parentElement.hidden = mode === 'you' || !!selected;
-  inputs.type.parentElement.hidden = !!selected;
+    inputs[key].parentElement.hidden = mode === 'you';
+  inputs.type.parentElement.hidden = false;
   inputs.genre.replaceChildren(
     new Option('Every genre', ''),
     ...genres[type].map(([v, label]) => new Option(label, String(v)))
@@ -235,11 +222,13 @@ function saveButton(item) {
   b.disabled = pending || (!existing && (!journalReady() || !!saving));
   return b;
 }
-async function viewSaved(entry) {
-  if (await close()) {
-    assertScope();
-    options.view(entry, trigger);
-  }
+function viewSaved(entry) {
+  assertScope();
+  const opener = preview.open ? previewTrigger : document.activeElement;
+  if (preview.open) preview.close();
+  selected = null;
+  render();
+  options.view(entry, opener);
 }
 async function save(item) {
   if (saving) return;
@@ -291,7 +280,7 @@ async function save(item) {
       announce(error.duplicateId ? 'This title was just saved in your collection.' : error.message);
   } finally {
     saving = '';
-    if (dialog.open && !closing) {
+    if (!dialog.hidden) {
       refreshProfile();
       render();
       const prints = [...body.querySelectorAll('[data-catalog]')];
@@ -306,18 +295,20 @@ async function save(item) {
 async function project(item, reason, caller) {
   if (saving) return;
   detailController?.abort();
+  previewTrigger = caller || document.activeElement;
   selected = full.get(catalogKey(item)) || item;
   selectedReason = reason;
   selectionFocus = catalogKey(item);
+  selectionControl = caller?.dataset.preview ? 'preview' : 'open';
   updateControls();
   render();
   body.scrollTop = 0;
   arrive(
-    body.querySelector('.discover-projection'),
+    preview.querySelector('.discover-projection'),
     { translate: '0 10px', scale: 0.99 },
     { duration: timing.travel }
   );
-  body.querySelector('.discover-back')?.focus({ preventScroll: true });
+  preview.querySelector('.discover-back')?.focus({ preventScroll: true });
   if (full.has(catalogKey(item)) || !navigator.onLine) {
     announce(
       navigator.onLine ? 'Title details ready.' : 'Offline · showing cached title information.'
@@ -329,7 +320,7 @@ async function project(item, reason, caller) {
   announce('Loading title details…');
   try {
     const checked = validatedItem(await details(item, signal), item.mediaType);
-    if (signal.aborted || !dialog.open) return;
+    if (signal.aborted || dialog.hidden) return;
     assertScope();
     rememberDetails(checked);
     selected = checked;
@@ -342,8 +333,14 @@ async function project(item, reason, caller) {
     }
   }
 }
-function back() {
+async function back() {
+  if (previewClosing) return;
+  previewClosing = true;
   detailController?.abort();
+  const ticket = activation;
+  await hideDialog(preview, previewTrigger);
+  previewClosing = false;
+  if (ticket !== activation || dialog.hidden) return;
   selected = null;
   updateControls();
   render();
@@ -354,11 +351,13 @@ function back() {
         : 'Selection ready.'
       : 'Offline · showing your cached selection.'
   );
-  body.querySelector('[data-open="' + selectionFocus + '"]')?.focus({ preventScroll: true });
+  body
+    .querySelector('[data-' + selectionControl + '="' + selectionFocus + '"]')
+    ?.focus({ preventScroll: true });
 }
 function projection() {
-  const backButton = button('← Back to selection', back, 'text-button discover-back');
-  body.append(backButton);
+  const backButton = button('Close title', back, 'text-button discover-back');
+  preview.replaceChildren(backButton);
   const pane = el('article', 'discover-projection');
   pane.append(el('div', 'detail-hero'));
   const poster = el('div', 'discover-project-poster');
@@ -393,7 +392,10 @@ function projection() {
   actions.append(saveButton(selected));
   sheet.append(heading, el('p', 'discover-reason', selectedReason), copy, facts, personal, actions);
   pane.append(poster, sheet);
-  body.append(pane);
+  preview.append(pane);
+  const live = el('p', 'discover-preview-status', status.textContent);
+  live.setAttribute('role', 'status');
+  preview.append(live);
   presentDetails(
     pane,
     { ...selected, title: selected.metadata.title, rating: null },
@@ -445,21 +447,39 @@ function card(row, index) {
     );
   const actions = el('div', 'discover-actions');
   actions.append(saveButton(item));
-  if (featured)
-    actions.append(button('View title', () => project(item, reason.text, open), 'text-button'));
+  if (featured) {
+    const view = button(
+      'View title',
+      (event) => project(item, reason.text, event.currentTarget),
+      'text-button'
+    );
+    view.dataset.preview = catalogKey(item);
+    actions.append(view);
+  }
   copy.append(actions);
   section.append(open, copy);
   return section;
 }
 function render() {
-  if (!dialog?.open || closing) return;
+  if (!dialog || dialog.hidden) return;
   const active = document.activeElement,
     focusKey = active?.dataset.save || active?.dataset.open,
     backFocused = active?.classList.contains('discover-back');
   const scroll = body.scrollTop;
+  if (selected) {
+    const hadFocus = preview?.contains(active);
+    projection();
+    if (!preview.open) showDialog(preview, previewTrigger);
+    if (hadFocus)
+      (
+        (backFocused
+          ? preview.querySelector('.discover-back')
+          : preview.querySelector('[data-save]')) || preview.querySelector('button')
+      )?.focus({ preventScroll: true });
+    return;
+  }
   body.replaceChildren();
-  if (selected) projection();
-  else {
+  {
     const intro = el('header', 'discover-intro');
     intro.append(
       el(
@@ -471,7 +491,7 @@ function render() {
             ? 'A FIRST LOOK / NOT PERSONALIZED'
             : 'EXPLORE / A DIFFERENT DIRECTION'
       ),
-      el('h2', '', mode === 'you' ? 'Something worth staying for.' : 'Let the world surprise you.')
+      el('span', 'sr-only', mode === 'you' ? 'For You' : 'Explore')
     );
     const copy =
       mode === 'you'
@@ -573,7 +593,7 @@ function render() {
       ?.focus({ preventScroll: true });
 }
 export function updateDiscover() {
-  if (!dialog?.open || closing || saving || !options) return;
+  if (!dialog || dialog.hidden || saving || !options) return;
   try {
     assertScope();
     const prior = lastSignature;
@@ -590,9 +610,15 @@ export function updateDiscover() {
   }
 }
 function mount() {
-  dialog = el('dialog', 'discover-window');
+  dialog = el('section', 'discover-window route-view');
+  dialog.hidden = true;
   dialog.id = 'discover-dialog';
   dialog.setAttribute('aria-label', 'Discover');
+  const masthead = el('header', 'page-masthead discover-masthead');
+  const title = el('h1', '', 'Find your next story.');
+  title.tabIndex = -1;
+  title.id = 'discover-heading';
+  masthead.append(el('p', 'page-eyebrow', 'BEYOND YOUR LIBRARY'), title);
   const header = el('header', 'discover-bar'),
     brand = el('span', 'discover-brand');
   brand.append(icon('discover-icon'), 'Discover');
@@ -606,11 +632,7 @@ function mount() {
     b.dataset.discoverTab = key;
     tabs.append(b);
   }
-  const exit = button('', close, 'icon-button');
-  exit.id = 'discover-close';
-  exit.setAttribute('aria-label', 'Close Discover');
-  exit.append(icon('x'));
-  header.append(brand, tabs, exit);
+  header.append(tabs);
   controls = el('div', 'discover-controls');
   for (const [key, label, values] of [
     [
@@ -646,15 +668,18 @@ function mount() {
   status = el('p', 'discover-status');
   status.setAttribute('role', 'status');
   status.setAttribute('aria-live', 'polite');
-  dialog.append(header, controls, body, status);
-  document.body.append(dialog);
-  dialog.oncancel = (e) => {
-    e.preventDefault();
-    if (selected) back();
-    else close();
+  dialog.append(masthead, header, controls, body, status);
+  document.getElementById('main-content').append(dialog);
+  preview = el('dialog', 'discover-preview');
+  preview.id = 'discover-preview';
+  preview.setAttribute('aria-label', 'Catalog title');
+  preview.oncancel = (event) => {
+    event.preventDefault();
+    back();
   };
+  document.body.append(preview);
   window.addEventListener('offline', () => {
-    if (dialog.open) {
+    if (!dialog.hidden) {
       controller?.abort();
       detailController?.abort();
       loading = false;
@@ -664,29 +689,30 @@ function mount() {
     }
   });
   window.addEventListener('online', () => {
-    if (dialog.open) announce('You’re back online. Retry to refresh the catalog.');
+    if (!dialog.hidden) announce('You’re back online. Retry to refresh the catalog.');
   });
 }
-export async function openDiscover(opener, callbacks, initialType = 'movie') {
-  if (opening || dialog?.open || closing) return;
-  opening = true;
-  try {
-    await styles();
-    assertScope();
-    if (!dialog) {
-      mount();
-      type = initialType;
-    }
-    trigger = opener;
-    options = callbacks;
-    selected = null;
-    inputs.type.value = type;
-    page = 1;
-    showDialog(dialog, trigger);
-    updateControls();
-    dialog.querySelector('#discover-close').focus({ preventScroll: true });
-    load();
-  } finally {
-    opening = false;
+export async function openDiscover(
+  opener,
+  callbacks,
+  initialType = 'movie',
+  routeSection = '',
+  signal
+) {
+  const ticket = ++activation;
+  await styles();
+  if (signal?.aborted || ticket !== activation) return;
+  assertScope();
+  if (!dialog) {
+    mount();
+    type = initialType;
   }
+  options = callbacks;
+  mode = routeSection === 'explore' ? 'explore' : 'you';
+  selected = null;
+  inputs.type.value = type;
+  page = 1;
+  dialog.hidden = false;
+  updateControls();
+  load();
 }

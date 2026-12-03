@@ -1,4 +1,7 @@
+
 """End-to-end Data Vault checks. Only disposable Chromium contexts and fixture files are used."""
+
+from page_navigation import dismiss
 import csv
 import io
 import json
@@ -15,13 +18,35 @@ AT = "2025-11-02T19:15:12.000Z"
 
 
 def record(id_, title, rating=8.5, media="movie", **extra):
-    return dict(id=id_, title=title, added=AT, rating=rating, mediaType=media,
-                tmdbId=None, metadata=None) | extra
+    return (
+        dict(
+            id=id_,
+            title=title,
+            added=AT,
+            rating=rating,
+            mediaType=media,
+            tmdbId=None,
+            metadata=None,
+        )
+        | extra
+    )
 
 
-movie = record("film", "Morning Rail", tmdbId=8, metadata=dict(title="Morning Rail", genres=[dict(id=18, name="Drama")],
-               posterPath="/morning-rail.webp", backdropPath="/lakeside-morning.webp", releaseDate="2020-11-02",
-               originalTitle="朝の線路", originalLanguage="ja", overview="Collection review fixture."))
+movie = record(
+    "film",
+    "Morning Rail",
+    tmdbId=8,
+    metadata=dict(
+        title="Morning Rail",
+        genres=[dict(id=18, name="Drama")],
+        posterPath="/morning-rail.webp",
+        backdropPath="/lakeside-morning.webp",
+        releaseDate="2020-11-02",
+        originalTitle="朝の線路",
+        originalLanguage="ja",
+        overview="Collection review fixture.",
+    ),
+)
 series = record("series", "After the Rain", 9, "tv", tmdbId=8, metadata=dict(originalLanguage="ja"))
 manual = record("manual", '=Horizon, "雪"\n第二幕', 7.5)
 initial = [movie, series, manual]
@@ -40,7 +65,9 @@ def stored(page, key=KEY):
 def upload(page, data):
     if isinstance(data, str):
         data = data.encode()
-    page.locator("#vault-file").set_input_files(dict(name="travel.json", mimeType="application/json", buffer=data))
+    page.locator("#vault-file").set_input_files(
+        dict(name="travel.json", mimeType="application/json", buffer=data)
+    )
 
 
 def enter(page):
@@ -69,7 +96,12 @@ def download(page, selector):
 
 def seeded(browser, **options):
     ctx = browser.new_context(accept_downloads=True, **options)
-    ctx.route("**/js/cloud-config.js", lambda r: r.fulfill(content_type="text/javascript", body="export const projectUrl='', publishableKey='';"))
+    ctx.route(
+        "**/js/cloud-config.js",
+        lambda r: r.fulfill(
+            content_type="text/javascript", body="export const projectUrl='', publishableKey='';"
+        ),
+    )
     ctx.route("https://image.tmdb.org/**", lambda r: r.abort())
     page = ctx.new_page()
     page.goto(URL)
@@ -84,11 +116,13 @@ def check_portability(browser):
     errors = []
     page.on("pageerror", lambda err: errors.append(str(err)))
     enter(page)
-    tab(page,"overview")
+    tab(page, "overview")
     expect(page.locator("#center-movie")).to_have_text("2")
     expect(page.locator("#center-tv")).to_have_text("1")
     expect(page.locator(".cloud-issue")).to_contain_text("local to this browser")
-    assert page.evaluate("performance.getEntriesByType('resource').every(r=>!r.name.endsWith('/cloud/auth.js') && !r.name.includes('.supabase.co/'))")
+    assert page.evaluate(
+        "performance.getEntriesByType('resource').every(r=>!r.name.endsWith('/cloud/auth.js') && !r.name.includes('.supabase.co/'))"
+    )
     tab(page, "advanced")
     name, backup = download(page, "#vault-json")
     assert name.startswith("aftercredits-backup-")
@@ -102,8 +136,11 @@ def check_portability(browser):
     expect(page.locator("#vault-last")).to_have_text(last)
     tab(page, "import")
     before = stored(page)
-    for data, expected in [(b"[", "readable JSON"), (b'["\xff"]', "UTF-8"),
-                           (json.dumps(dict(version=9, entries=[])), "version")]:
+    for data, expected in [
+        (b"[", "readable JSON"),
+        (b'["\xff"]', "UTF-8"),
+        (json.dumps(dict(version=9, entries=[])), "version"),
+    ]:
         upload(page, data)
         expect(page.locator("#vault-message")).to_contain_text(expected)
         assert stored(page) == before and stored(page, HISTORY) is None
@@ -117,7 +154,7 @@ def check_portability(browser):
     assert page.locator("#vault-summary dd").all_text_contents() == ["3", "1", "1", "1"]
     page.locator("#vault-cancel").click()
     assert stored(page) == before and stored(page, HISTORY) is None
-    upload(page, raw([series,file_version,new_title]))
+    upload(page, raw([series, file_version, new_title]))
     page.locator("#vault-apply").click()
     expect(page.locator("#vault-message")).to_contain_text("Collection saved")
     merged = json.loads(stored(page))["entries"]
@@ -150,12 +187,14 @@ def check_portability(browser):
     page.locator("#vault-apply").click()
     expect(page.locator("#vault-preview")).to_be_hidden()
     assert json.loads(stored(page))["entries"] == initial
-    page.keyboard.press("Escape")
-    expect(page.locator("#vault-open")).to_be_focused()
+    dismiss(page)
+    expect(page.locator("#library-heading")).to_be_focused()
     page.reload()
     expect(page.locator("#total")).to_have_text("03")
     assert json.loads(stored(page))["entries"] == initial and not errors, errors
-    page.evaluate("localStorage.setItem('aftercredits.vault.status.v1',JSON.stringify({changes:5, dismissedAt:0, exportedAt:null}))")
+    page.evaluate(
+        "localStorage.setItem('aftercredits.vault.status.v1',JSON.stringify({changes:5, dismissedAt:0, exportedAt:null}))"
+    )
     page.reload()
     expect(page.locator("#vault-open")).to_have_accessible_name("Data & backup, backup reminder")
     enter(page)
@@ -174,9 +213,12 @@ def check_tabs(browser):
     enter(importer)
     tab(importer, "import")
     upload(importer, raw([new_title]))
-    owner.evaluate("""key=>{navigator.locks.request(key, async()=>{
+    owner.evaluate(
+        """key=>{navigator.locks.request(key, async()=>{
       window.held=true;await new Promise(r=>window.release=r)
-    })}""", KEY)
+    })}""",
+        KEY,
+    )
     owner.wait_for_function("window.held")
     # A real app write queues ahead of the import on the same lock.
     owner.locator(".dock-add").click()
@@ -197,17 +239,22 @@ def check_tabs(browser):
     assert json.loads(stored(owner))["entries"][-3:] == initial
     # Cancel a confirmed import that is still waiting for a lock.
     for cancel in ["#vault-cancel", "[data-center=preferences]"]:
-        upload(importer, raw([record("cancelled","Cancelled save")]))
-        owner.evaluate("""key=>{window.held=false;navigator.locks.request(key, async()=>{
+        upload(importer, raw([record("cancelled", "Cancelled save")]))
+        owner.evaluate(
+            """key=>{window.held=false;navigator.locks.request(key, async()=>{
           window.held=true;await new Promise(r=>window.release=r)
-        })}""", KEY)
+        })}""",
+            KEY,
+        )
         owner.wait_for_function("window.held")
         before = stored(owner)
         importer.locator("#vault-apply").click()
         owner.wait_for_function("navigator.locks.query().then(q=>q.pending.length===1)")
         importer.locator(cancel).click()
         owner.evaluate("window.release()")
-        owner.wait_for_function("navigator.locks.query().then(q=>!q.held.length&&!q.pending.length)")
+        owner.wait_for_function(
+            "navigator.locks.query().then(q=>!q.held.length&&!q.pending.length)"
+        )
         assert stored(owner) == before
     ctx.close()
 
@@ -215,32 +262,39 @@ def check_tabs(browser):
 def check_storage(browser):
     ctx, page = seeded(browser, reduced_motion="reduce")
     enter(page)
-    tab(page,"import")
-    upload(page,raw([new_title]))
-    before=stored(page)
-    page.evaluate("""key=>{const set=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){
-        if(k===key) throw new DOMException('Full','QuotaExceededError');return set.call(this,k,v)}}""", KEY)
+    tab(page, "import")
+    upload(page, raw([new_title]))
+    before = stored(page)
+    page.evaluate(
+        """key=>{const set=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){
+        if(k===key) throw new DOMException('Full','QuotaExceededError');return set.call(this,k,v)}}""",
+        KEY,
+    )
     page.locator("#vault-apply").click()
     expect(page.locator("#vault-message")).to_contain_text("intact")
-    assert stored(page)==before and stored(page,HISTORY) is None
+    assert stored(page) == before and stored(page, HISTORY) is None
     ctx.close()
-    ctx=browser.new_context()
-    ctx.add_init_script("Storage.prototype.getItem=function(){throw new DOMException('Blocked','SecurityError')}")
-    page=ctx.new_page()
+    ctx = browser.new_context()
+    ctx.add_init_script(
+        "Storage.prototype.getItem=function(){throw new DOMException('Blocked','SecurityError')}"
+    )
+    page = ctx.new_page()
     page.goto(URL)
     enter(page)
     expect(page.locator(".cloud-issue")).to_contain_text("Changes will last for this tab session")
-    tab(page,"import")
-    upload(page,raw([new_title]))
+    tab(page, "import")
+    upload(page, raw([new_title]))
     expect(page.locator("#vault-errors")).to_contain_text("unavailable")
     expect(page.locator("#vault-apply")).to_be_hidden()
     ctx.close()
 
 
 with sync_playwright() as playwright:
-    browser=playwright.chromium.launch(executable_path=shutil.which("chromium"))
+    browser = playwright.chromium.launch(executable_path=shutil.which("chromium"))
     check_portability(browser)
     check_tabs(browser)
     check_storage(browser)
     browser.close()
-print("Passed file downloads, CSV readback, validation, merge choices, restore and recovery, cancellation, lock contention and storage failures.")
+print(
+    "Passed file downloads, CSV readback, validation, merge choices, restore and recovery, cancellation, lock contention and storage failures."
+)

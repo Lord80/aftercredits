@@ -1,5 +1,4 @@
 import { owner, configured, session, sessionKey, reloadScope } from './scope.js';
-import { hideDialog, showDialog } from '../motion.js';
 import { icon } from '../views.js';
 import { sorts } from '../discovery.js';
 
@@ -19,14 +18,13 @@ const headings = {
   auth: 'Sign in',
 };
 let app,
-  trigger,
   current,
   cleanup,
   guestCopy,
   vault,
   cloud,
+  internalNavigation = false,
   busy = false,
-  closing = false,
   version = 0;
 function el(tag, value, style) {
   const element = document.createElement(tag);
@@ -45,17 +43,17 @@ function page(title) {
   body.replaceChildren();
   message('');
   heading.parentElement.scrollTop = 0;
-  if (dialog.open) heading.focus({ preventScroll: true });
+  if (!dialog.hidden) heading.focus({ preventScroll: true });
 }
 async function run(progress, work) {
-  if (busy || closing) return;
+  if (busy) return;
   busy = true;
   body.setAttribute('aria-busy', 'true');
   const focus = document.activeElement;
   body.inert = true;
   nav.inert = true;
   byId('center-guest').disabled = true;
-  exit.disabled = byId('account-close').disabled = true;
+  exit.disabled = true;
   message(progress);
   try {
     await work();
@@ -65,9 +63,9 @@ async function run(progress, work) {
   } finally {
     busy = false;
     body.inert = nav.inert = byId('center-guest').disabled = false;
-    exit.disabled = byId('account-close').disabled = false;
+    exit.disabled = false;
     body.removeAttribute('aria-busy');
-    if (dialog.open && document.activeElement === document.body)
+    if (!dialog.hidden && document.activeElement === document.body)
       (focus?.isConnected ? focus : heading).focus({ preventScroll: true });
   }
 }
@@ -78,36 +76,18 @@ function action(parent, label, work, style = 'account-link', progress = '') {
   parent.append(button);
   return button;
 }
-async function close() {
-  if (closing || busy) return;
-  closing = true;
+export function canLeaveAccount() {
+  return !busy || internalNavigation;
+}
+export function leaveAccount() {
   version++;
   cleanup?.();
   cleanup = null;
   vault?.closeData();
-  await hideDialog(dialog, trigger);
-  body.replaceChildren();
+  dialog.hidden = true;
   guestCopy = null;
   current = null;
-  trigger.focus({ preventScroll: true });
-  closing = false;
 }
-byId('account-close').onclick = close;
-dialog.oncancel = (event) => {
-  event.preventDefault();
-  close();
-};
-dialog.onclick = (event) => {
-  if (event.target !== dialog) return;
-  const r = dialog.getBoundingClientRect();
-  if (
-    event.clientX < r.left ||
-    event.clientX > r.right ||
-    event.clientY < r.top ||
-    event.clientY > r.bottom
-  )
-    close();
-};
 async function leave() {
   const id = owner || session()?.id;
   const { signOut } = await import('./auth.js');
@@ -120,6 +100,7 @@ async function leave() {
     try {
       if (!remote) sessionStorage.setItem('aftercredits.logout-note', '1');
     } catch {}
+    history.replaceState(null, '', '#/account');
     reloadScope();
   } catch (error) {
     if (session()?.id !== id) return reloadScope();
@@ -132,12 +113,12 @@ async function leave() {
 exit.onclick = () => run('Signing out…', leave);
 nav.onclick = (event) => {
   const button = event.target.closest('[data-center]');
-  if (!button || busy || closing) return;
+  if (!button || busy) return;
   const section = button.dataset.center;
   if (section !== current || heading.textContent !== headings[section]) navigate(section);
 };
 byId('center-guest').onclick = () => {
-  if (!busy && !closing) navigate('overview');
+  if (!busy) navigate('overview');
 };
 function identity() {
   const s = owner && session();
@@ -181,7 +162,7 @@ function profileCard(counts) {
 }
 function updateStatus() {
   const label = body.querySelector('.cloud-state');
-  if (!dialog.open || !label) return;
+  if (dialog.hidden || !label) return;
   let title = 'Saved on this device';
   let note = 'Your guest journal is local to this browser.';
   let retry = false,
@@ -408,10 +389,20 @@ const ui = {
         }
       }
     } catch {}
+    history.replaceState(history.state, '', '#/library');
     reloadScope();
   },
 };
-async function navigate(section) {
+async function navigate(section, fromRoute = false) {
+  if (!fromRoute) {
+    if (section === current) return navigate(section, true);
+    internalNavigation = true;
+    try {
+      return await app.navigateAccount(section);
+    } finally {
+      internalNavigation = false;
+    }
+  }
   const ticket = ++version;
   current = section;
   if (vault && !byId('vault').hidden) vault.closeData();
@@ -483,15 +474,13 @@ async function navigate(section) {
   }
 }
 export async function openAccount(section, opener, controls) {
-  if (closing || dialog.open) return;
   app = controls;
-  trigger = opener;
-  showDialog(dialog, trigger);
-  await navigate(section);
+  dialog.hidden = false;
+  await navigate(section, true);
 }
 window.addEventListener('cloud-state', updateStatus);
 window.addEventListener('archive-updated', () => {
-  if (!dialog.open) return;
+  if (dialog.hidden) return;
   for (const [type, count] of Object.entries(app.counts())) {
     const elem = byId('center-' + type);
     if (elem) elem.textContent = count;
@@ -500,7 +489,7 @@ window.addEventListener('archive-updated', () => {
 });
 window.addEventListener('storage', (event) => {
   if (
-    dialog.open &&
+    !dialog.hidden &&
     current === 'overview' &&
     owner &&
     event.key === sessionKey &&

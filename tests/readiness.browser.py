@@ -1,7 +1,10 @@
+
 """Phase 6A boundary checks. Isolated profiles and intercepted catalog only.
 
 Pass a local URL, optional capture directory and --baseline to reproduce the 5B defect.
 """
+
+from page_navigation import dismiss
 
 import json
 import os
@@ -45,6 +48,9 @@ def run(browser, width):
     p = ctx.new_page()
     errors = []
     p.on("pageerror", lambda e: errors.append(str(e)))
+    p.add_init_script(
+        "if(!localStorage.getItem('aftercredits.discovery.v1')) localStorage.setItem('aftercredits.discovery.v1',JSON.stringify({version:1,layout:'screening'}))"
+    )
     p.goto(URL)
     expect(p.locator(".empty")).to_be_visible()
     before = p.evaluate("k=>localStorage.getItem(k)", KEY)
@@ -84,7 +90,7 @@ def run(browser, width):
     assert backup["collection"]["entries"] == records
     expect(p.locator("#vault-message")).to_contain_text("export generated")
     f["capture"](p, CAPTURES, "after-backup-" + label)
-    p.keyboard.press("Escape")
+    dismiss(p)
     # A title that looks like markup must remain text through search, saving and projection.
     literal = '<img src=x onerror="window.injected=true">'
     safe = dict(GOOD, tmdbId=78, metadata=dict(GOOD["metadata"], title=literal))
@@ -106,7 +112,7 @@ def run(browser, width):
             "async()=>(await axe.run('#detail-dialog',{runOnly:['wcag2a','wcag2aa','wcag21aa']})).violations.map(v=>v.id)"
         )
         assert not issues, issues
-    p.keyboard.press("Escape")
+    dismiss(p)
     p.reload()
     assert len(p.evaluate("k=>JSON.parse(localStorage.getItem(k)).entries", KEY)) == 2
     assert not errors, errors

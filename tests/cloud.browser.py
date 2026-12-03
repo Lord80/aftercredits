@@ -1,4 +1,7 @@
+
 """Real Supabase Auth, PostgREST and PostgreSQL; two disposable Chromium devices."""
+
+from page_navigation import library
 
 from contextlib import contextmanager
 from functools import partial
@@ -307,13 +310,13 @@ def run(browser, url, s, folder):
     expect(pa.locator("#vault-preview")).to_be_hidden()
     force(pa)
     assert read(pa, GUEST) == GUEST_BYTES and head() == 2
-    expect(pa.locator("body")).to_have_attribute("data-browse", "screening")
+    expect(pa.locator("body")).to_have_attribute("data-browse", "gallery")
     expect(pa.locator("#query")).to_have_value("")
     pa.locator("[data-center=profile]").click()
     pa.get_by_label("Display name").fill("Mira")
     button(pa, "Save name").click()
     expect(pa.locator("#center-name")).to_have_text("Mira")
-    pa.locator("#account-close").click()
+    library(pa)
     pa.locator('[data-layout="compact"]').click()
     pa.locator("#query").fill("Transit")
     account(pa)
@@ -346,7 +349,7 @@ def run(browser, url, s, folder):
         )
         assert not failures, failures
     assert not pb.evaluate("document.documentElement.scrollWidth>innerWidth")
-    pb.locator("#account-close").click()
+    library(pb)
     pb.locator('[data-layout="gallery"]').click()
     pb.locator("#query").fill("Transit")
     account(pb)
@@ -428,6 +431,7 @@ def run(browser, url, s, folder):
     force(pa)
     force(pb)
     assert any(i["id"] == "imported" for i in entries(pb))
+    library(pb)
     expect(pb.locator(".library-card")).to_have_count(1)
     expect(pb.locator(".library-title")).to_have_text("Transit")
     upload([SERIES])
@@ -437,6 +441,7 @@ def run(browser, url, s, folder):
     force(pa)
     force(pb)
     assert entries(pb) == [SERIES]
+    library(pb)
     expect(pb.locator(".library-card")).to_have_count(0)
     vault(pa)
     pa.locator("#vault-advanced summary").first.click()
@@ -458,6 +463,7 @@ def run(browser, url, s, folder):
     signout(pa)
     expect(button(pa, "Sign in")).to_be_visible()
     assert entries(pa) == [MOVIE, SERIES] and read(pa, GUEST) == GUEST_BYTES
+    library(pa)
     expect(pa.locator("body")).to_have_attribute("data-browse", "gallery")
     expect(pa.locator("#query")).to_have_value("Window Seat")
     net["block"] = False
@@ -467,7 +473,7 @@ def run(browser, url, s, folder):
     signed_in(pa)
     synced(pa)
     assert entries(pa) == [] and read(pa, GUEST) == GUEST_BYTES
-    expect(pa.locator("body")).to_have_attribute("data-browse", "screening")
+    expect(pa.locator("body")).to_have_attribute("data-browse", "gallery")
     expect(pa.locator("#query")).to_have_value("")
     vault(pa)
     pa.locator("#vault-advanced summary").first.click()

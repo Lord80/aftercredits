@@ -1,4 +1,7 @@
+
 """Exercise opt-in email verification, private reopening and optional CAPTCHA with disposable accounts."""
+
+from page_navigation import library
 
 from pathlib import Path
 from secrets import token_urlsafe
@@ -108,8 +111,8 @@ def registration(browser, services, folder):
         button(page, "Set new password").click()
         expect(page.locator("#account-heading")).to_have_text("Security")
         expect(page.locator("#account-message")).to_have_text("Password updated.")
-        page.locator("#account-close").click()
-        expect(page.locator("#account-open")).to_be_focused()
+        library(page)
+        expect(page.locator("#library-heading")).to_be_focused()
         # Editing with the network stopped leaves a real private copy and a pending change.
         net["block"] = True
         fixture["change"](
@@ -121,7 +124,7 @@ def registration(browser, services, folder):
         net["block_rpc"] = True
         login(page, email, password)
         signed_in(page)
-        expect(page.locator("#headline")).to_have_text("A private screening")
+        expect(page.locator(".library-title").first).to_have_text("A private screening")
         assert fixture["entries"](page)[0]["rating"] == 9.5
         account(page)
         expect(page.locator(".cloud-state")).to_have_text("Needs attention")
@@ -135,7 +138,7 @@ def registration(browser, services, folder):
         )
         page.reload()
         signed_in(page)
-        expect(page.locator("#headline")).to_have_text("A private screening")
+        expect(page.locator(".library-title").first).to_have_text("A private screening")
         # A guest copy of a deleted title stays local; a different rating needs explicit consent.
         private = fixture["entries"](page)[0]
         gone_id = fixture["change"](
@@ -147,7 +150,7 @@ def registration(browser, services, folder):
         fixture["force"](page)
         guest_bytes = json.dumps(dict(version=2, entries=[dict(private, rating=3.5), gone]))
         page.evaluate("([k,v])=>localStorage.setItem(k,v)", [fixture["GUEST"], guest_bytes])
-        page.locator("#account-close").click()
+        library(page)
         account(page)
         fixture["vault"](page)
         page.locator("#vault-guest").click()
@@ -180,7 +183,7 @@ def challenge(browser, services):
         email, pw, uid = services["users"][0]
         login(page, email, pw)
         assert not tokens and read(page, session_key) is None
-        page.locator("#account-close").click()
+        library(page)
         ctx.unroute(route)
         ctx.route(
             route,

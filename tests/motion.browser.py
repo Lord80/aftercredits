@@ -1,4 +1,5 @@
 """Exercise motion interruptions with real Chromium and disposable storage."""
+
 import json
 import shutil
 import sys
@@ -6,9 +7,18 @@ from playwright.sync_api import expect, sync_playwright
 
 URL = sys.argv[1]
 KEY = "aftercredits.collection.v2"
-entries = [dict(id=str(i), title=f"Print {i}", mediaType="movie" if i < 5 else "tv",
-                rating=7.5, tmdbId=None, metadata=None, added=f"2026-01-0{i}T12:00:00Z")
-           for i in range(1, 7)]
+entries = [
+    dict(
+        id=str(i),
+        title=f"Print {i}",
+        mediaType="movie" if i < 5 else "tv",
+        rating=7.5,
+        tmdbId=None,
+        metadata=None,
+        added=f"2026-01-0{i}T12:00:00Z",
+    )
+    for i in range(1, 7)
+]
 raw = json.dumps(dict(version=2, entries=entries))
 
 
@@ -18,10 +28,15 @@ def exercise(browser, animation_mode):
     if animation_mode == "unavailable":
         ctx.add_init_script("Element.prototype.animate = undefined")
     elif animation_mode == "rejected":
-        ctx.add_init_script("Element.prototype.animate = () => { throw new TypeError('Unsupported keyframe'); }")
+        ctx.add_init_script(
+            "Element.prototype.animate = () => { throw new TypeError('Unsupported keyframe'); }"
+        )
     page = ctx.new_page()
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
+    page.add_init_script(
+        "if(!localStorage.getItem('aftercredits.discovery.v1')) localStorage.setItem('aftercredits.discovery.v1',JSON.stringify({version:1,layout:'screening'}))"
+    )
     page.goto(URL)
     expect(page.locator(".empty")).to_be_visible()
     page.evaluate("([k,v])=>localStorage.setItem(k,v)", [KEY, raw])
@@ -30,7 +45,10 @@ def exercise(browser, animation_mode):
     control = page.locator("#ambient-control")
     control.click()
     expect(control).to_have_attribute("aria-pressed", "false")
-    assert page.locator(".rain-light i").first.evaluate("e=>getComputedStyle(e).animationPlayState") == "paused"
+    assert (
+        page.locator(".rain-light i").first.evaluate("e=>getComputedStyle(e).animationPlayState")
+        == "paused"
+    )
     page.reload()
     expect(control).to_have_attribute("aria-pressed", "false")
     control.press("Enter")
@@ -58,7 +76,9 @@ def exercise(browser, animation_mode):
     page.locator("#rating").press("ArrowRight")
     page.locator("#save").click()
     # Inspect the write before any reload or dependency on the exit transition.
-    page.wait_for_function("JSON.parse(localStorage.getItem('aftercredits.collection.v2')).entries.length===7")
+    page.wait_for_function(
+        "JSON.parse(localStorage.getItem('aftercredits.collection.v2')).entries.length===7"
+    )
     expect(page.locator("#headline")).to_have_text("Zulu, saved in alphabetical order")
     expect(page.locator("#stage-score strong")).to_have_text("7.5")
     expect(page.locator(".departing-print, .departing-frame")).to_have_count(0)
@@ -71,14 +91,25 @@ def exercise(browser, animation_mode):
 
 
 def check_phone_artwork(browser):
-    ctx = browser.new_context(viewport=dict(width=320, height=568), is_mobile=True,
-                              has_touch=True, reduced_motion="reduce")
+    ctx = browser.new_context(
+        viewport=dict(width=320, height=568),
+        is_mobile=True,
+        has_touch=True,
+        reduced_motion="reduce",
+    )
     ctx.route("https://image.tmdb.org/**", lambda route: route.abort())
     page = ctx.new_page()
+    page.add_init_script(
+        "if(!localStorage.getItem('aftercredits.discovery.v1')) localStorage.setItem('aftercredits.discovery.v1',JSON.stringify({version:1,layout:'screening'}))"
+    )
     page.goto(URL)
-    items = [dict(entries[0], title="A long film title " * 35,
-                  metadata=dict(posterPath="/missing.jpg")), entries[1]]
-    page.evaluate("([k,v])=>localStorage.setItem(k,v)", [KEY, json.dumps(dict(version=2,entries=items))])
+    items = [
+        dict(entries[0], title="A long film title " * 35, metadata=dict(posterPath="/missing.jpg")),
+        entries[1],
+    ]
+    page.evaluate(
+        "([k,v])=>localStorage.setItem(k,v)", [KEY, json.dumps(dict(version=2, entries=items))]
+    )
     page.reload()
     card = page.locator('[data-film="1"]')
     expect(card).to_be_attached()
@@ -90,6 +121,9 @@ def check_phone_artwork(browser):
 def check_visibility(browser):
     ctx = browser.new_context()
     page = ctx.new_page()
+    page.add_init_script(
+        "if(!localStorage.getItem('aftercredits.discovery.v1')) localStorage.setItem('aftercredits.discovery.v1',JSON.stringify({version:1,layout:'screening'}))"
+    )
     page.goto(URL)
     expect(page.locator(".empty")).to_be_visible()
     page.evaluate("""() => {
@@ -104,16 +138,22 @@ def check_visibility(browser):
     page.go_back(wait_until="commit")
     expect(page.locator(".empty")).to_be_visible()
     assert page.evaluate("JSON.parse(sessionStorage.getItem('lifecycle-test'))") == [
-        ["hidden", True, "paused"], ["visible", False, "running"]]
+        ["hidden", True, "paused"],
+        ["visible", False, "running"],
+    ]
     ctx.close()
 
 
 with sync_playwright() as pw:
-    chromium = pw.chromium.launch(executable_path=shutil.which("chromium"),
-                                  ignore_default_args=["--disable-back-forward-cache"])
+    chromium = pw.chromium.launch(
+        executable_path=shutil.which("chromium"),
+        ignore_default_args=["--disable-back-forward-cache"],
+    )
     for mode in ["normal", "unavailable", "rejected"]:
         exercise(chromium, mode)
     check_phone_artwork(chromium)
     check_visibility(chromium)
     chromium.close()
-print("Passed rapid navigation, interrupted projection, resize, focus restoration, atmosphere lifecycle, saving under sorting and animation fallbacks.")
+print(
+    "Passed rapid navigation, interrupted projection, resize, focus restoration, atmosphere lifecycle, saving under sorting and animation fallbacks."
+)

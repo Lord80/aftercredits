@@ -7,7 +7,7 @@ const scope = self.registration.scope;
 const cachePrefix = 'aftercredits-shell:' + scope + ':';
 const cacheName =
   cachePrefix +
-  '6a-readiness.1:' +
+  '6a.1-pages.1:' +
   projectUrl +
   ':' +
   publishableKey +
@@ -23,6 +23,7 @@ const paths = [
   './',
   './index.html',
   './css/site.css',
+  './css/product.css',
   './css/street.css',
   './css/exhibition.css',
   './css/dialogs.css',
@@ -35,6 +36,7 @@ const paths = [
   './worker/options.mjs',
   ...[
     'app',
+    'router',
     'discover/engine',
     'discover/catalog',
     'discover/panel',
@@ -140,7 +142,11 @@ self.addEventListener('message', (event) => {
 });
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
-  const url = event.request.url;
+  // Navigation URLs can retain their fragment in a service-worker Request.
+  // Routes share the exact same public shell; queries remain outside the allowlist.
+  const address = new URL(event.request.url);
+  address.hash = '';
+  const url = address.href;
   if (!allowed.has(url) && !scenery.has(url)) return;
   event.respondWith(caches.open(cacheName).then((cache) => publicAsset(url, cache)));
 });

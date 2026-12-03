@@ -1,6 +1,9 @@
+
 """Exercise a previous release -> current service-worker upgrade on one disposable origin.
 Pass a checkout of a configured earlier release as the first argument.
 """
+
+from page_navigation import library
 
 import json
 import re
@@ -157,7 +160,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Fixture) as server, sync_playwright()
     page.reload()
     page.locator("#account-open").click()
     expect(page.locator(".cloud-state")).to_contain_text("Offline")
-    page.locator("#account-close").click()
+    library(page)
     expect(page.locator("[data-layout=gallery]")).to_have_attribute("aria-pressed", "true")
     expect(page.locator("#query")).to_have_value("archive")
     page.locator("#filter-open").click()
