@@ -1,0 +1,36 @@
+{
+  "chromium": "156.0.8078.79",
+  "method": "Five fresh contexts, localhost 1280\u00d7900, reduced motion, no throttling. Identical 1000-entry mixed movie/TV watched/planned fixture. First open includes lazy JavaScript/CSS and layout; subsequent query runs offline and includes synchronous result rendering/forced layout. No live catalog latency measured.",
+  "runs": [
+    {
+      "first_open_ms": 39.9,
+      "local_query_ms": 11.3,
+      "mounted": 12
+    },
+    {
+      "first_open_ms": 47.9,
+      "local_query_ms": 11.9,
+      "mounted": 12
+    },
+    {
+      "first_open_ms": 46.9,
+      "local_query_ms": 18,
+      "mounted": 12
+    },
+    {
+      "first_open_ms": 68.7,
+      "local_query_ms": 14.5,
+      "mounted": 12
+    },
+    {
+      "first_open_ms": 36.9,
+      "local_query_ms": 10.3,
+      "mounted": 12
+    }
+  ],
+  "medians": {
+    "first_open_ms": 46.9,
+    "local_query_ms": 11.9,
+    "mounted": 12
+  }
+}

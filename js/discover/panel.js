@@ -206,20 +206,48 @@ function saveButton(item) {
   const b = button(
     existing
       ? planned(existing)
-        ? 'In your watchlist'
+        ? 'Mark as watched'
         : 'Already watched'
       : pending
         ? 'Saving…'
         : 'Watch later',
-    () => (existing ? viewSaved(existing) : save(item)),
+    () => {
+      const current = saved(item);
+      return current ? (planned(current) ? logTitle(item) : viewSaved(current)) : save(item);
+    },
     'button primary discover-save'
   );
   b.dataset.save = catalogKey(item);
   b.setAttribute(
     'aria-label',
-    existing ? 'View saved ' + existing.title : 'Save ' + item.metadata.title + ' to watchlist'
+    existing
+      ? (planned(existing) ? 'Mark as watched: ' : 'View saved ') + existing.title
+      : 'Save ' + item.metadata.title + ' to watchlist'
   );
   b.disabled = pending || (!existing && (!journalReady() || !!saving));
+  return b;
+}
+function logTitle(item, caller = document.activeElement) {
+  if (saving) return;
+  assertScope();
+  detailController?.abort();
+  const trigger = preview.open ? previewTrigger : caller;
+  if (preview.open) preview.close();
+  selected = null;
+  render();
+  options.log(
+    full.get(catalogKey(item)) || item,
+    trigger?.isConnected ? trigger : document.getElementById('discover-open')
+  );
+}
+function watchedButton(item) {
+  const b = button(
+    'Watched',
+    (event) => logTitle(item, event.currentTarget),
+    'text-button discover-watched'
+  );
+  b.setAttribute('aria-label', 'Log watched ' + item.metadata.title);
+  b.disabled = !!saving;
   return b;
 }
 function viewSaved(entry) {
@@ -390,6 +418,7 @@ function projection() {
   personal.append(added);
   const actions = el('div', 'discover-actions');
   actions.append(saveButton(selected));
+  if (!saved(selected)) actions.append(watchedButton(selected));
   sheet.append(heading, el('p', 'discover-reason', selectedReason), copy, facts, personal, actions);
   pane.append(poster, sheet);
   preview.append(pane);
@@ -448,6 +477,7 @@ function card(row, index) {
   const actions = el('div', 'discover-actions');
   actions.append(saveButton(item));
   if (featured) {
+    actions.append(watchedButton(item));
     const view = button(
       'View title',
       (event) => project(item, reason.text, event.currentTarget),

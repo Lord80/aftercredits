@@ -31,6 +31,7 @@
     <link rel="stylesheet" href="./css/account.css" />
     <link rel="stylesheet" href="./css/journal.css" />
     <link rel="stylesheet" href="./css/product.css" />
+    <link rel="stylesheet" href="./css/logging.css" />
     <link rel="modulepreload" href="./js/motion.js" />
     <link rel="modulepreload" href="./js/views.js" />
     <script type="module" src="./js/app.js"></script>
@@ -185,7 +186,7 @@
             id="collection-search"
             class="shell-search"
             type="button"
-            aria-label="Search your collection"
+            aria-label="Search titles"
           >
             <svg class="icon" aria-hidden="true"><use href="#search" /></svg>
           </button>
@@ -782,45 +783,81 @@
                 aria-describedby="form-error"
               />
             </div>
+            <p id="logging-existing" class="help" hidden></p>
             <div id="picked" hidden></div>
             <div id="matches" role="group" aria-label="Matching titles"></div>
           </div>
-          <aside class="future-ticket" hidden>
-            <svg class="icon"><use href="#ticket" /></svg><strong>Admit one.</strong
-            ><span>Saved for a future screening</span>
-          </aside>
-          <section class="rating-bay" aria-labelledby="rating-label">
-            <div class="meter">
-              <label id="rating-label" class="field-label" for="rating">Your rating</label>
-              <div class="rating-read">
-                <span class="score-ring" aria-hidden="true"></span>
-                <svg class="icon" aria-hidden="true"><use href="#star" /></svg
-                ><output id="score" for="rating">7.0</output><small>/ 10</small>
-              </div>
-              <div class="rating-controls">
-                <button
-                  type="button"
-                  id="decrease"
-                  class="icon-button"
-                  aria-label="Decrease rating by half a point"
-                >
-                  <svg class="icon"><use href="#minus" /></svg>
-                </button>
-                <div class="scale">
-                  <input id="rating" type="range" min="1" max="10" step="0.5" value="7" />
-                  <div class="scale-labels" aria-hidden="true"><span>1</span><span>10</span></div>
+          <div class="logging-column">
+            <aside class="future-ticket" hidden>
+              <svg class="icon"><use href="#ticket" /></svg><strong>Admit one.</strong
+              ><span>Saved for a future screening</span>
+            </aside>
+            <section class="rating-bay" aria-labelledby="rating-label">
+              <div class="meter">
+                <label id="rating-label" class="field-label" for="rating">Your rating</label>
+                <div class="rating-read">
+                  <span class="score-ring" aria-hidden="true"></span>
+                  <svg class="icon" aria-hidden="true"><use href="#star" /></svg
+                  ><output id="score" for="rating">—</output><small>/ 10</small>
                 </div>
-                <button
-                  type="button"
-                  id="increase"
-                  class="icon-button"
-                  aria-label="Increase rating by half a point"
-                >
-                  <svg class="icon"><use href="#plus" /></svg>
-                </button>
+                <div class="rating-controls">
+                  <button
+                    type="button"
+                    id="decrease"
+                    class="icon-button"
+                    aria-label="Decrease rating by half a point"
+                  >
+                    <svg class="icon"><use href="#minus" /></svg>
+                  </button>
+                  <div class="scale">
+                    <input
+                      id="rating"
+                      type="range"
+                      min="1"
+                      max="10"
+                      step="0.5"
+                      value="5"
+                      aria-describedby="rating-guidance form-error"
+                    />
+                    <div class="scale-labels" aria-hidden="true"><span>1</span><span>10</span></div>
+                  </div>
+                  <button
+                    type="button"
+                    id="increase"
+                    class="icon-button"
+                    aria-label="Increase rating by half a point"
+                  >
+                    <svg class="icon"><use href="#plus" /></svg>
+                  </button>
+                </div>
               </div>
+            </section>
+            <p id="rating-guidance" class="help">Choose a rating to save as watched.</p>
+            <details id="log-journal">
+              <summary>Viewing date &amp; notes <span>Optional</span></summary>
+              <label id="viewed-field" for="viewed-input"
+                >Date watched
+                <input type="date" id="viewed-input" min="0001-01-01" max="9999-12-31" />
+              </label>
+              <label for="notes-input"
+                >Your notes
+                <textarea
+                  id="notes-input"
+                  rows="3"
+                  maxlength="12000"
+                  placeholder="A scene, a feeling, a thought to keep…"
+                ></textarea>
+              </label>
+            </details>
+            <div id="status-warning" hidden>
+              <strong>Move back to your watchlist?</strong>
+              <p id="status-clear-copy"></p>
+              <label
+                ><input type="checkbox" id="status-consent" />Clear this viewing information and
+                keep the title.</label
+              >
             </div>
-          </section>
+          </div>
         </div>
         <div class="editor-foot">
           <p class="error" id="form-error" role="alert"></p>
@@ -918,25 +955,7 @@
                 Add a journal entry
               </button>
             </div>
-            <form id="journal-form" hidden>
-              <label id="journal-rating-field" hidden
-                >Personal rating<select id="journal-rating">
-                  <option value="">Choose a rating</option>
-                </select></label
-              >
-              <label id="viewed-field"
-                >Date watched <small>(optional)</small><input type="date" id="viewed-input"
-              /></label>
-              <label
-                >Private notes <small>(optional)</small
-                ><textarea id="notes-input" rows="4" maxlength="12000"></textarea>
-              </label>
-              <div class="leaf-actions">
-                <button type="submit" id="journal-save" class="button primary">
-                  Save journal entry</button
-                ><button type="button" id="journal-cancel" class="text-button">Cancel</button>
-              </div>
-            </form>
+
             <p id="leaf-message" role="status"></p>
           </section>
         </div>
@@ -977,6 +996,7 @@
         </div>
       </div>
       <footer>
+        <button type="button" class="button secondary" id="pick-watched">Mark as watched</button>
         <button type="button" class="button primary" id="pick-again">Pick another</button
         ><button type="button" class="button secondary" id="pick-detail">View title</button>
       </footer>

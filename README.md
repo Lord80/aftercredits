@@ -6,6 +6,8 @@ Before inviting beta users, follow the [production readiness audit and operator 
 
 The journal connects **Library, Watchlist, Discover, Insights, and Account & Settings** through addressable pages and shared desktop/mobile navigation. Gallery is the default for new archives; existing layout preferences are preserved. [Product architecture, before-and-after captures and verification](docs/phase-6a-1/)
 
+Use **Search titles** in the shared header to find saved movies and series across the whole archive, with TMDB results shown separately. Add, Edit and Mark as watched share one logger with deliberate half-point ratings and optional viewing dates/notes. Status corrections preserve identity and require confirmation before clearing viewing information. Backup guidance stays separate from automatic cloud save status. [Core workflows, verification and deployment](docs/phase-6a-2a/)
+
 **Screening Room** remains an optional view overlooking the cinema street. Browse mounted posters, jump to a title in the filmstrip, or open its full-window projection. Swipe, use the arrow keys or choose a print to bring it forward. **Ambient motion** in the footer pauses the moving weather. [Final visual and performance review](docs/phase-2e/) · [Motion design](docs/phase-2d/) · [Screening room layout](docs/screening-room/) · [Earlier spatial design](docs/phase-2c-1/) · [Splice identity](docs/phase-2b/) · [Cinema street](docs/phase-2a/)
 
 Use **Gallery** to browse by poster or **Compact** for a denser list. Search personal, catalog and original titles, then open **Filters** to narrow the current section. Views and filters work offline and stay on this device. [Discovery guide, screenshots and performance measurements](docs/phase-4a/)

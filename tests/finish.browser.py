@@ -55,6 +55,7 @@ def check_locked_archive(browser):
     reader.locator(".dock-add").click()
     reader.locator("#manual-mode").click()
     reader.locator("#title").fill("Concurrent addition")
+    reader.locator("#rating").fill("8.5")
     reader.locator("#save").click()
     reader.wait_for_function(
         "navigator.locks.query().then(r=>r.pending.some(l=>l.name==='aftercredits.collection.v2'))"

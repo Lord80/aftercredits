@@ -7,7 +7,7 @@ const scope = self.registration.scope;
 const cachePrefix = 'aftercredits-shell:' + scope + ':';
 const cacheName =
   cachePrefix +
-  '6a.1-pages.1:' +
+  '6a.2a-workflows.1:' +
   projectUrl +
   ':' +
   publishableKey +
@@ -24,6 +24,8 @@ const paths = [
   './index.html',
   './css/site.css',
   './css/product.css',
+  './css/logging.css',
+  './css/search.css',
   './css/street.css',
   './css/exhibition.css',
   './css/dialogs.css',
@@ -36,6 +38,9 @@ const paths = [
   './worker/options.mjs',
   ...[
     'app',
+    'logging',
+    'search/engine',
+    'search/panel',
     'router',
     'discover/engine',
     'discover/catalog',

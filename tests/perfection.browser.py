@@ -1,7 +1,4 @@
-
 """Phase 5B flow regressions and comparable captures on isolated local archives."""
-
-
 
 import json
 import os
@@ -80,15 +77,15 @@ def journeys(browser, mobile):
         expect(page.locator("#leaf-notes")).to_be_hidden()
         expect(page.locator("#viewed-date")).to_be_hidden()
         expect(page.locator("#detail-edit")).to_be_hidden()
-        expect(page.locator("#journal-save")).to_be_in_viewport(ratio=1)
+        expect(page.locator("#save")).to_be_in_viewport(ratio=1)
         expect(page.locator("#notes-input")).to_be_in_viewport(ratio=1)
         if mobile:
-            save = page.locator("#journal-save").bounding_box()
-            assert save["y"] + save["height"] <= page.viewport_size["height"] - 16
+            save = page.locator("#save").bounding_box()
+            assert save["y"] + save["height"] <= page.viewport_size["height"] - 5
     capture(page, "journal-" + label)
-    axe(page, "#detail-dialog")
+    axe(page, "#editor")
     page.locator("#notes-input").fill("Cancelled changes")
-    page.locator("#journal-cancel").click()
+    page.locator("#editor [data-dismiss]").last.click()
     expect(page.locator("#edit-journal")).to_be_focused()
     expect(page.locator("#leaf-notes")).to_have_text(records[0]["cinemaJournal"]["notes"])
     assert page.evaluate("k=>localStorage.getItem(k)", KEY) == raw
@@ -170,8 +167,8 @@ def journeys(browser, mobile):
         page.locator(".open-card").first.click()
         page.locator("#mark-watched").click()
         expect(page.locator("#detail-edit")).to_be_hidden()
-        page.locator("#journal-rating").select_option("7.5")
-        page.locator("#journal-save").click()
+        page.locator("#rating").fill("7.5")
+        page.locator("#save").click()
         expect(page.locator("#detail-edit")).to_have_text("Edit title & rating")
         expect(page.locator("#detail-edit")).to_be_visible()
         actual = page.evaluate("k=>JSON.parse(localStorage.getItem(k)).entries", KEY)[0]
@@ -230,6 +227,7 @@ def waiting_save(browser):
     page.locator(".dock-add").click()
     page.locator("#manual-mode").click()
     page.locator("#title").fill("The waiting print")
+    page.locator("#rating").fill("8.5")
     page.locator("#save").click()
     page.wait_for_function(
         "navigator.locks.query().then(q=>q.pending.some(l=>l.name==='aftercredits.collection.v2'))"

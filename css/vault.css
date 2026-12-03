@@ -18,13 +18,7 @@
   width: 14px;
   height: 14px;
 }
-#vault-open[data-due]::after {
-  content: '';
-  width: 7px;
-  height: 7px;
-  background: #a44f29;
-  border-radius: 50%;
-}
+
 #vault h3 {
   font: 400 clamp(26px, 3.2vw, 36px)/1.08 var(--serif);
   margin: 0 0 10px;
