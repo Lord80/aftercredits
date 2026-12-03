@@ -151,15 +151,6 @@
   transform: rotate(180deg);
 }
 
-body:is([data-browse='gallery'], [data-browse='compact']) .archive {
-  margin-block-start: clamp(38px, 8vh, 90px);
-}
-body:is([data-browse='gallery'], [data-browse='compact']) #collection-title {
-  font-size: clamp(40px, 5vw, 76px);
-}
-body:is([data-browse='gallery'], [data-browse='compact']) .archive-head {
-  margin-block-end: 14px;
-}
 body:is([data-browse='gallery'], [data-browse='compact']) .gallery {
   width: 100%;
   color: var(--ink);

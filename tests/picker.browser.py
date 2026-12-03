@@ -30,9 +30,13 @@ def check_picker(page):
     page.keyboard.press("ArrowRight")
     expect(page.get_by_role("radio", name="TV Series")).to_be_checked()
     query = page.locator("#catalog-query")
-    page.route("https://fixture.invalid/search?**", lambda route: route.fulfill(
-        status=429, json={"error": "busy"}, headers={"Access-Control-Allow-Origin": "*"}
-    ), times=1)
+    page.route(
+        "https://fixture.invalid/search?**",
+        lambda route: route.fulfill(
+            status=429, json={"error": "busy"}, headers={"Access-Control-Allow-Origin": "*"}
+        ),
+        times=1,
+    )
     query.fill("fixture")
     expect(page.locator("#catalog-status")).to_have_attribute("data-loading", "true")
     retry = page.locator("#retry")
@@ -65,9 +69,12 @@ def check_picker(page):
     expect(page.locator("[data-section=tv]")).to_have_attribute("aria-pressed", "true")
     page.reload()
     archive = json.loads(page.evaluate("localStorage.getItem('aftercredits.collection.v2')"))
-    entry, = archive["entries"]
+    (entry,) = archive["entries"]
     assert (entry["mediaType"], entry["title"], entry["rating"], entry["tmdbId"]) == (
-        "tv", "Manual series", 7.5, None
+        "tv",
+        "Manual series",
+        7.5,
+        None,
     )
 
 
@@ -135,19 +142,26 @@ def check_stage_browsing(page):
 
 if __name__ == "__main__":
     root = Path(__file__).resolve().parents[1]
-    with ThreadingHTTPServer(("127.0.0.1", 0), partial(QuietHandler, directory=str(root))) as server:
+    with ThreadingHTTPServer(
+        ("127.0.0.1", 0), partial(QuietHandler, directory=str(root))
+    ) as server:
         Thread(target=server.serve_forever, daemon=True).start()
         try:
             with sync_playwright() as pw:
                 browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
                 ctx = browser.new_context(reduced_motion="reduce")
-                ctx.route("**/js/config.js", lambda route: route.fulfill(
-                    content_type="text/javascript", body="export const catalogOrigin='https://fixture.invalid';"
-                ))
+                ctx.route(
+                    "**/js/config.js",
+                    lambda route: route.fulfill(
+                        content_type="text/javascript",
+                        body="export const catalogOrigin='https://fixture.invalid';",
+                    ),
+                )
                 ctx.route("https://fixture.invalid/**", catalog)
                 page = ctx.new_page()
                 page.goto(f"http://127.0.0.1:{server.server_port}/")
                 check_picker(page)
+                page.locator("[data-layout=screening]").click()
                 check_featured_title(page)
                 check_stage_browsing(page)
                 browser.close()

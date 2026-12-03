@@ -50,7 +50,7 @@ export function loadPreferences() {
         },
       ])
     ),
-    layout: layouts.includes(raw.layout) ? raw.layout : 'screening',
+    layout: layouts.includes(raw.layout) ? raw.layout : 'gallery',
     movie: readQuery(raw.movie),
     tv: readQuery(raw.tv),
   };

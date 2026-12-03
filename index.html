@@ -30,11 +30,12 @@
     <link rel="stylesheet" href="./css/discovery.css" />
     <link rel="stylesheet" href="./css/account.css" />
     <link rel="stylesheet" href="./css/journal.css" />
+    <link rel="stylesheet" href="./css/product.css" />
     <link rel="modulepreload" href="./js/motion.js" />
     <link rel="modulepreload" href="./js/views.js" />
     <script type="module" src="./js/app.js"></script>
   </head>
-  <body>
+  <body data-page="library">
     <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       <symbol id="discover-icon" viewBox="0 0 24 24">
         <path d="m12 2 2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5Z" />
@@ -54,9 +55,13 @@
         <rect x="2" y="4" width="20" height="14" rx="2" />
         <path d="M8 21h8m-4-3v3" />
       </symbol>
-      <symbol id="heart" viewBox="0 0 24 24"><path d="M12 20.5 4 13a5.2 5.2 0 0 1 8-6.6A5.2 5.2 0 0 1 20 13Z"/></symbol>
-      <symbol id="bookmark" viewBox="0 0 24 24"><path d="M6 3.5h12v17l-6-4-6 4z"/></symbol>
-      <symbol id="ticket" viewBox="0 0 24 24"><path d="M2.5 6h19v4a2 2 0 0 0 0 4v4h-19v-4a2 2 0 0 0 0-4zM15.5 7.5v1m0 2.8v1m0 2.8v1"/></symbol>
+      <symbol id="heart" viewBox="0 0 24 24">
+        <path d="M12 20.5 4 13a5.2 5.2 0 0 1 8-6.6A5.2 5.2 0 0 1 20 13Z" />
+      </symbol>
+      <symbol id="bookmark" viewBox="0 0 24 24"><path d="M6 3.5h12v17l-6-4-6 4z" /></symbol>
+      <symbol id="ticket" viewBox="0 0 24 24">
+        <path d="M2.5 6h19v4a2 2 0 0 0 0 4v4h-19v-4a2 2 0 0 0 0-4zM15.5 7.5v1m0 2.8v1m0 2.8v1" />
+      </symbol>
       <symbol id="next" viewBox="0 0 24 24"><path d="M5 12h13m-5-5 5 5-5 5" /></symbol>
       <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></symbol>
       <symbol id="minus" viewBox="0 0 24 24"><path d="M5 12h14" /></symbol>
@@ -86,10 +91,19 @@
         <rect x="2" y="4" width="20" height="13" rx="2" />
         <path d="M8 21h8m-4-4v4" />
       </symbol>
-      <symbol id="shield" viewBox="0 0 24 24"><path d="m12 3 8 3v5c0 5-4 8.5-8 10-4-1.5-8-5-8-10V6z"/><path d="m8.5 11.5 2.5 2.5 4.5-5"/></symbol>
-      <symbol id="backup" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="5" rx="1.4"/><path d="M5 10v10h14V10m-10 4h6"/></symbol>
-      <symbol id="leave" viewBox="0 0 24 24"><path d="M10 4H4v16h6m-1-8h12m-5-5 5 5-5 5"/></symbol>
-      <symbol id="person" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5" /><path d="M4.8 20c.4-4.4 3-6.7 7.2-6.7s6.8 2.3 7.2 6.7" /></symbol>
+      <symbol id="shield" viewBox="0 0 24 24">
+        <path d="m12 3 8 3v5c0 5-4 8.5-8 10-4-1.5-8-5-8-10V6z" />
+        <path d="m8.5 11.5 2.5 2.5 4.5-5" />
+      </symbol>
+      <symbol id="backup" viewBox="0 0 24 24">
+        <rect x="3" y="5" width="18" height="5" rx="1.4" />
+        <path d="M5 10v10h14V10m-10 4h6" />
+      </symbol>
+      <symbol id="leave" viewBox="0 0 24 24"><path d="M10 4H4v16h6m-1-8h12m-5-5 5 5-5 5" /></symbol>
+      <symbol id="person" viewBox="0 0 24 24">
+        <circle cx="12" cy="8" r="3.5" />
+        <path d="M4.8 20c.4-4.4 3-6.7 7.2-6.7s6.8 2.3 7.2 6.7" />
+      </symbol>
       <symbol id="layout-grid" viewBox="0 0 24 24">
         <rect x="3" y="3" width="7" height="8" rx="1" />
         <rect x="14" y="3" width="7" height="8" rx="1" />
@@ -105,7 +119,7 @@
       </symbol>
       <symbol id="check" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7" /></symbol>
     </svg>
-    <a class="skip" href="#collection">Skip to collection</a>
+    <a class="skip" href="#main-content">Skip to content</a>
     <div class="world" aria-hidden="true">
       <picture class="plaza"
         ><source
@@ -128,7 +142,7 @@
     </div>
     <header class="site-header">
       <div class="header-inner">
-        <a class="brand" href="#opening" aria-label="Aftercredits home">
+        <a class="brand" href="#/library" data-route="/library" aria-label="Aftercredits home">
           <svg class="brand-symbol" viewBox="0 0 54 56" aria-hidden="true">
             <use class="splice-upper" href="./assets/brand/aftercredits.svg#upper-frame" />
             <use class="splice-lower" href="./assets/brand/aftercredits.svg#lower-frame" />
@@ -140,238 +154,426 @@
             </svg>
           </span>
         </a>
-        <div class="stats" aria-label="Collection overview">
-          <div class="stat">
-            <div>
-              <svg class="icon"><use href="#film" /></svg><strong id="total">00</strong>
-            </div>
-            <span>Titles watched</span>
-          </div>
-          <div class="stat">
-            <div>
-              <svg class="icon"><use href="#star" /></svg><strong id="average">—</strong>
-            </div>
-            <span>Avg. rating</span>
-          </div>
-        </div>
-        <button type="button" id="discover-open" aria-label="Discover" aria-haspopup="dialog" aria-controls="discover-dialog">
-          <svg class="icon" aria-hidden="true"><use href="#discover-icon" /></svg><span>Discover</span>
-        </button>
-        <button
-          type="button"
-          id="insights-open"
-          aria-label="Insights"
-          aria-haspopup="dialog"
-          aria-controls="insights-dialog"
-        >
-          <svg class="icon" aria-hidden="true"><use href="#insights-icon" /></svg><span>Insights</span>
-        </button>
-        <button type="button" id="account-open" aria-haspopup="dialog" aria-controls="account-dialog" aria-label="Account" title="Account">
-          <svg class="icon" aria-hidden="true"><use href="#person" /></svg>
-          <span>Account</span>
-        </button>
-        <nav class="dock pane glass-rail" aria-label="Journal navigation">
-          <a href="#collection" aria-label="Journal collection"
-            ><svg class="icon"><use href="#journal" /></svg><span>Journal</span></a
+        <nav class="primary-navigation" aria-label="Main navigation">
+          <a href="#/library" data-route="/library" id="library-open"
+            ><svg class="icon" aria-hidden="true"><use href="#journal" /></svg
+            ><span>Library</span></a
           >
-          <div class="section-tabs" role="group" aria-label="Collection section">
-            <button type="button" data-section="movie" aria-pressed="true">
-              <svg class="icon"><use href="#film" /></svg>Movies <span id="movie-count">0</span>
-            </button>
-            <button type="button" data-section="tv" aria-pressed="false">
-              <svg class="icon"><use href="#tv" /></svg>TV Series <span id="tv-count">0</span>
-            </button>
-          </div>
-          <button type="button" class="dock-add" data-add>
-            <svg class="icon"><use href="#plus" /></svg><span>Add a title</span>
-          </button>
+          <a href="#/watchlist" data-route="/watchlist" id="watchlist-open" data-shelf="planned"
+            ><svg class="icon" aria-hidden="true"><use href="#bookmark" /></svg
+            ><span>Watchlist</span></a
+          >
+          <a href="#/discover" data-route="/discover" id="discover-open"
+            ><svg class="icon" aria-hidden="true"><use href="#discover-icon" /></svg
+            ><span>Discover</span></a
+          >
+          <a href="#/insights" data-route="/insights" id="insights-open"
+            ><svg class="icon" aria-hidden="true"><use href="#insights-icon" /></svg
+            ><span>Insights</span></a
+          >
         </nav>
+        <div class="shell-actions">
+          <a
+            id="save-status"
+            class="save-status"
+            href="#/account"
+            data-route="/account"
+            aria-label="Save status: saved on this device"
+            ><i aria-hidden="true"></i><span>On this device</span></a
+          >
+          <button
+            id="collection-search"
+            class="shell-search"
+            type="button"
+            aria-label="Search your collection"
+          >
+            <svg class="icon" aria-hidden="true"><use href="#search" /></svg>
+          </button>
+          <button id="global-add" class="dock-add" data-add type="button" aria-label="Add a title">
+            <svg class="icon" aria-hidden="true"><use href="#plus" /></svg><span>Add title</span>
+          </button>
+          <a id="account-open" href="#/account" data-route="/account" aria-label="Account"
+            ><svg class="icon" aria-hidden="true"><use href="#person" /></svg
+            ><span class="sr-only">Account</span></a
+          >
+        </div>
       </div>
     </header>
-    <main class="journal">
-      <nav id="journal-shelves" aria-label="Journal shelves" hidden>
-        <div class="shelf-tabs" role="group" aria-label="Browse journal">
-          <button type="button" data-shelf="watched" aria-pressed="true">
-            <svg class="icon"><use href="#journal" /></svg>Watched
-          </button>
-          <button type="button" data-shelf="planned" aria-pressed="false">
-            <svg class="icon"><use href="#bookmark" /></svg>Watchlist
-          </button>
-          <button type="button" data-shelf="favorites" aria-pressed="false">
-            <svg class="icon"><use href="#heart" /></svg>Hall of Fame
-          </button>
-        </div>
-        <button
-          type="button"
-          id="tonight-open"
-          aria-haspopup="dialog"
-          aria-controls="tonight"
-          hidden
-        >
-          <svg class="icon"><use href="#ticket" /></svg>Tonight’s Pick
-        </button>
-      </nav>
-      <section class="opening" id="opening" aria-labelledby="headline">
-        <div class="stage-copy">
-          <p class="eyebrow" id="stage-kicker">Personal watch journal</p>
-          <h1 id="headline">
-            Screening <em>room<span>.</span></em>
-          </h1>
-          <p id="stage-description">Keep the movies and series that stay with you.</p>
-          <div class="stage-commands">
-            <button class="button primary" id="stage-open" data-add>
-              <svg class="icon" aria-hidden="true"><use href="#plus" /></svg
-              ><span>Add a title</span>
+    <main id="main-content" tabindex="-1">
+      <section class="journal route-view" id="library-page" aria-labelledby="library-heading">
+        <header class="collection-masthead">
+          <div>
+            <p class="page-eyebrow" id="library-eyebrow">YOUR PERSONAL ARCHIVE</p>
+            <h1 id="library-heading" tabindex="-1">Your library.</h1>
+            <p class="page-deck" id="library-deck">The stories you keep coming back to.</p>
+          </div>
+          <div class="collection-ledger">
+            <div class="stats" aria-label="Collection overview">
+              <div class="stat">
+                <div>
+                  <svg class="icon"><use href="#film" /></svg><strong id="total">00</strong>
+                </div>
+                <span>Titles watched</span>
+              </div>
+              <div class="stat">
+                <div>
+                  <svg class="icon"><use href="#star" /></svg><strong id="average">—</strong>
+                </div>
+                <span>Avg. rating</span>
+              </div>
+            </div>
+            <p id="planned-count" hidden></p>
+          </div>
+        </header>
+        <nav id="journal-shelves" aria-label="Library selection" hidden>
+          <div class="shelf-tabs" role="group" aria-label="Watched selection">
+            <button type="button" data-shelf="watched" aria-pressed="true">
+              <svg class="icon"><use href="#journal" /></svg>All watched
             </button>
-            <span id="stage-score" hidden
-              ><span class="sr-only">Your rating </span
-              ><svg class="icon" aria-hidden="true"><use href="#star" /></svg><strong></strong
-              ><small>/ 10</small></span
-            >
-            <button
-              type="button"
-              id="return-latest"
-              aria-haspopup="dialog"
-              aria-controls="detail-dialog"
-              hidden
-            >
-              Latest title
+            <button type="button" data-shelf="favorites" aria-pressed="false">
+              <svg class="icon"><use href="#heart" /></svg>Favorites
             </button>
           </div>
-        </div>
-        <div class="projector" role="group" aria-label="Collection poster stage">
-          <p class="sr-only" id="stage-status" role="status" aria-atomic="true"></p>
-          <div class="stage-light" aria-hidden="true"></div>
-          <div class="stage-space">
-            <div class="ribbon" aria-hidden="true" hidden></div>
-            <button type="button" class="mount" data-slot="left" data-step="-1" hidden></button>
-            <button
-              type="button"
-              class="mount"
-              data-slot="center"
-              id="latest"
-              aria-haspopup="dialog"
-              aria-controls="detail-dialog"
-              aria-expanded="false"
-              hidden
-            ></button>
-            <button type="button" class="mount" data-slot="right" data-step="1" hidden></button>
-          </div>
-          <div class="shuttle pane" role="group" aria-label="Browse posters" hidden>
-            <button type="button" data-step="-1" aria-label="Previous poster">
-              <svg class="icon" aria-hidden="true"><use href="#next" /></svg>
-            </button>
-            <output aria-live="off" id="stage-index"></output>
-            <button type="button" data-step="1" aria-label="Next poster">
-              <svg class="icon" aria-hidden="true"><use href="#next" /></svg>
-            </button>
-          </div>
-        </div>
-      </section>
-      <section id="collection" class="archive" aria-labelledby="collection-title">
-        <div class="archive-head">
-          <div class="journal-index">
-            <h2 id="collection-title">My collection</h2>
-            <div class="strip-controls" role="group" aria-label="Scroll collection" hidden>
-              <button type="button" data-scroll="-1" aria-label="Earlier titles">
-                <svg class="icon"><use href="#next" /></svg>
+          <button
+            type="button"
+            id="tonight-open"
+            aria-haspopup="dialog"
+            aria-controls="tonight"
+            hidden
+          >
+            <svg class="icon"><use href="#ticket" /></svg
+            ><span><small>A LITTLE SERENDIPITY</small>Tonight’s Pick</span
+            ><svg class="icon"><use href="#next" /></svg>
+          </button>
+        </nav>
+        <section class="opening" id="opening" aria-labelledby="headline">
+          <div class="stage-copy">
+            <p class="eyebrow" id="stage-kicker">Personal watch journal</p>
+            <h1 id="headline">
+              Screening <em>room<span>.</span></em>
+            </h1>
+            <p id="stage-description">Keep the movies and series that stay with you.</p>
+            <div class="stage-commands">
+              <button class="button primary" id="stage-open" data-add>
+                <svg class="icon" aria-hidden="true"><use href="#plus" /></svg
+                ><span>Add a title</span>
               </button>
-              <button type="button" data-scroll="1" aria-label="More titles">
-                <svg class="icon"><use href="#next" /></svg>
+              <span id="stage-score" hidden
+                ><span class="sr-only">Your rating </span
+                ><svg class="icon" aria-hidden="true"><use href="#star" /></svg><strong></strong
+                ><small>/ 10</small></span
+              >
+              <button
+                type="button"
+                id="return-latest"
+                aria-haspopup="dialog"
+                aria-controls="detail-dialog"
+                hidden
+              >
+                Latest title
               </button>
             </div>
           </div>
-          <div class="browse-views" role="group" aria-label="Collection layout">
-            <button
-              type="button"
-              data-layout="screening"
-              aria-label="Screening Room"
-              title="Screening Room"
-              aria-pressed="true"
-            >
-              <svg class="icon" aria-hidden="true"><use href="#layout-screen" /></svg
-              ><span>Screening Room</span>
-            </button>
-            <button
-              type="button"
-              data-layout="gallery"
-              aria-label="Gallery"
-              title="Gallery"
-              aria-pressed="false"
-            >
-              <svg class="icon" aria-hidden="true"><use href="#layout-grid" /></svg
-              ><span>Gallery</span>
-            </button>
-            <button
-              type="button"
-              data-layout="compact"
-              aria-label="Compact"
-              title="Compact"
-              aria-pressed="false"
-            >
-              <svg class="icon" aria-hidden="true"><use href="#layout-list" /></svg
-              ><span>Compact</span>
-            </button>
-          </div>
-          <div class="toolbar pane glass-controls">
-            <label class="search"
-              ><svg class="icon"><use href="#search" /></svg
-              ><input
-                type="search"
-                id="query"
-                aria-label="Search collection by title"
-                placeholder="Search"
-                maxlength="300"
-            /></label>
-            <label class="sort"
-              ><svg class="icon"><use href="#sort" /></svg
-              ><select id="order" aria-label="Sort titles" aria-description="Automatic sorts by relevance during search and by date added otherwise."></select
-              ><svg class="icon chevron"><use href="#down" /></svg
-            ></label>
-            <button
-              id="filter-open"
-              type="button"
-              aria-haspopup="dialog"
-              aria-controls="discovery-filters"
-            >
-              <svg class="icon" aria-hidden="true"><use href="#filter-sliders" /></svg>Filters<span
-                id="filter-count"
+          <div class="projector" role="group" aria-label="Collection poster stage">
+            <p class="sr-only" id="stage-status" role="status" aria-atomic="true"></p>
+            <div class="stage-light" aria-hidden="true"></div>
+            <div class="stage-space">
+              <div class="ribbon" aria-hidden="true" hidden></div>
+              <button type="button" class="mount" data-slot="left" data-step="-1" hidden></button>
+              <button
+                type="button"
+                class="mount"
+                data-slot="center"
+                id="latest"
+                aria-haspopup="dialog"
+                aria-controls="detail-dialog"
+                aria-expanded="false"
                 hidden
-              ></span>
-            </button>
+              ></button>
+              <button type="button" class="mount" data-slot="right" data-step="1" hidden></button>
+            </div>
+            <div class="shuttle pane" role="group" aria-label="Browse posters" hidden>
+              <button type="button" data-step="-1" aria-label="Previous poster">
+                <svg class="icon" aria-hidden="true"><use href="#next" /></svg>
+              </button>
+              <output aria-live="off" id="stage-index"></output>
+              <button type="button" data-step="1" aria-label="Next poster">
+                <svg class="icon" aria-hidden="true"><use href="#next" /></svg>
+              </button>
+            </div>
           </div>
-        </div>
-        <div id="discover-summary">
-          <p id="result-status" role="status" aria-live="polite"></p>
-          <div id="active-filters" role="group" aria-label="Active filters" hidden></div>
-          <nav id="browse-pages" aria-label="Result pages" hidden>
-            <button type="button" data-page-step="-1" aria-label="Previous page">
-              <svg class="icon" aria-hidden="true"><use href="#next" /></svg>
+        </section>
+        <section id="collection" class="archive" aria-labelledby="collection-title">
+          <div class="archive-head">
+            <div class="section-tabs" role="group" aria-label="Collection section">
+              <button type="button" data-section="movie" aria-pressed="true">
+                <svg class="icon"><use href="#film" /></svg>Movies <span id="movie-count">0</span>
+              </button>
+              <button type="button" data-section="tv" aria-pressed="false">
+                <svg class="icon"><use href="#tv" /></svg>TV Series <span id="tv-count">0</span>
+              </button>
+            </div>
+
+            <div class="journal-index">
+              <h2 class="sr-only" id="collection-title">My collection</h2>
+              <div class="strip-controls" role="group" aria-label="Scroll collection" hidden>
+                <button type="button" data-scroll="-1" aria-label="Earlier titles">
+                  <svg class="icon"><use href="#next" /></svg>
+                </button>
+                <button type="button" data-scroll="1" aria-label="More titles">
+                  <svg class="icon"><use href="#next" /></svg>
+                </button>
+              </div>
+            </div>
+            <div class="browse-views" role="group" aria-label="Collection layout">
+              <button
+                type="button"
+                data-layout="screening"
+                aria-label="Screening Room"
+                title="Screening Room"
+                aria-pressed="true"
+              >
+                <svg class="icon" aria-hidden="true"><use href="#layout-screen" /></svg
+                ><span>Screening Room</span>
+              </button>
+              <button
+                type="button"
+                data-layout="gallery"
+                aria-label="Gallery"
+                title="Gallery"
+                aria-pressed="false"
+              >
+                <svg class="icon" aria-hidden="true"><use href="#layout-grid" /></svg
+                ><span>Gallery</span>
+              </button>
+              <button
+                type="button"
+                data-layout="compact"
+                aria-label="Compact"
+                title="Compact"
+                aria-pressed="false"
+              >
+                <svg class="icon" aria-hidden="true"><use href="#layout-list" /></svg
+                ><span>Compact</span>
+              </button>
+            </div>
+            <div class="toolbar pane glass-controls">
+              <label class="search"
+                ><svg class="icon"><use href="#search" /></svg
+                ><input
+                  type="search"
+                  id="query"
+                  aria-label="Search collection by title"
+                  placeholder="Search"
+                  maxlength="300"
+              /></label>
+              <label class="sort"
+                ><svg class="icon"><use href="#sort" /></svg
+                ><select
+                  id="order"
+                  aria-label="Sort titles"
+                  aria-description="Automatic sorts by relevance during search and by date added otherwise."
+                ></select
+                ><svg class="icon chevron"><use href="#down" /></svg
+              ></label>
+              <button
+                id="filter-open"
+                type="button"
+                aria-haspopup="dialog"
+                aria-controls="discovery-filters"
+              >
+                <svg class="icon" aria-hidden="true"><use href="#filter-sliders" /></svg
+                >Filters<span id="filter-count" hidden></span>
+              </button>
+            </div>
+          </div>
+          <div id="discover-summary">
+            <p id="result-status" role="status" aria-live="polite"></p>
+            <div id="active-filters" role="group" aria-label="Active filters" hidden></div>
+            <nav id="browse-pages" aria-label="Result pages" hidden>
+              <button type="button" data-page-step="-1" aria-label="Previous page">
+                <svg class="icon" aria-hidden="true"><use href="#next" /></svg>
+              </button>
+              <label
+                >Page
+                <select id="browse-page" aria-label="Result page"></select
+                ><span id="page-total"></span
+              ></label>
+              <button type="button" data-page-step="1" aria-label="Next page">
+                <svg class="icon" aria-hidden="true"><use href="#next" /></svg>
+              </button>
+            </nav>
+          </div>
+          <div class="gallery">
+            <p class="notice" id="first-sync" role="status" hidden></p>
+            <p class="notice" id="storage-note" role="status" hidden></p>
+            <div id="results"></div>
+          </div>
+        </section>
+      </section>
+      <section id="page-loading" class="route-placeholder" hidden aria-live="polite">
+        <h1 tabindex="-1">Opening…</h1>
+        <p>One moment.</p>
+      </section>
+      <section
+        hidden
+        id="account-dialog"
+        aria-labelledby="account-page-title"
+        class="account-page route-view"
+      >
+        <header class="page-masthead account-masthead">
+          <p class="page-eyebrow">YOUR SPACE</p>
+          <h1 id="account-page-title" tabindex="-1">Account &amp; settings.</h1>
+          <p class="page-deck">A little care for your collection.</p>
+        </header>
+        <aside class="center-rail">
+          <nav id="center-nav" aria-label="Account sections">
+            <button type="button" data-center="overview">
+              <svg class="icon" aria-hidden="true"><use href="#layout-screen" /></svg
+              ><span>Overview</span>
             </button>
-            <label
-              >Page
-              <select id="browse-page" aria-label="Result page"></select
-              ><span id="page-total"></span
-            ></label>
-            <button type="button" data-page-step="1" aria-label="Next page">
-              <svg class="icon" aria-hidden="true"><use href="#next" /></svg>
+            <button type="button" data-center="profile">
+              <svg class="icon" aria-hidden="true"><use href="#person" /></svg><span>Profile</span>
+            </button>
+            <button type="button" data-center="preferences">
+              <svg class="icon" aria-hidden="true"><use href="#filter-sliders" /></svg
+              ><span>Preferences</span>
+            </button>
+            <button type="button" data-center="data" aria-label="Data &amp; backup">
+              <svg class="icon" aria-hidden="true"><use href="#backup" /></svg
+              ><span class="nav-long">Data &amp; backup</span><span class="nav-short">Backup</span>
+            </button>
+            <button type="button" data-center="security">
+              <svg class="icon" aria-hidden="true"><use href="#shield" /></svg><span>Security</span>
             </button>
           </nav>
-        </div>
-        <div class="gallery">
-          <p class="notice" id="first-sync" role="status" hidden></p>
-          <p class="notice" id="storage-note" role="status" hidden></p>
-          <div id="results"></div>
-
-        </div>
+          <button type="button" class="guest-settings" id="center-guest">
+            <svg class="icon" aria-hidden="true"><use href="#journal" /></svg>Guest settings
+          </button>
+          <button type="button" class="rail-exit" id="center-signout" hidden>
+            <svg class="icon" aria-hidden="true"><use href="#leave" /></svg>Sign out
+          </button>
+          <div class="rail-scene" aria-hidden="true"></div>
+        </aside>
+        <section class="account-content" aria-labelledby="account-heading">
+          <h3 id="account-heading" tabindex="-1">Overview</h3>
+          <div id="account-body"></div>
+          <section id="vault" aria-label="Backup tools" hidden>
+            <template id="vault-content">
+              <div id="vault-actions" class="backup-actions">
+                <button type="button" id="vault-json" class="center-row">
+                  <svg class="icon"><use href="#backup" /></svg
+                  ><span
+                    ><strong>Download a backup</strong
+                    ><small>Take a copy of every title and rating.</small></span
+                  ><svg class="icon"><use href="#next" /></svg>
+                </button>
+                <label class="center-row vault-file"
+                  ><svg class="icon"><use href="#journal" /></svg
+                  ><span
+                    ><strong>Import a collection</strong
+                    ><small>Review a backup before adding titles.</small></span
+                  ><svg class="icon"><use href="#next" /></svg
+                  ><input
+                    type="file"
+                    accept=".json,application/json"
+                    id="vault-file"
+                    aria-label="Import a collection"
+                /></label>
+                <button type="button" id="vault-guest" class="center-row" hidden>
+                  <svg class="icon"><use href="#person" /></svg
+                  ><span><strong>Review guest titles</strong><small></small></span
+                  ><svg class="icon"><use href="#next" /></svg>
+                </button>
+              </div>
+              <details id="vault-advanced">
+                <summary>Advanced options</summary>
+                <dl class="backup-facts">
+                  <div>
+                    <dt>Last backup generated</dt>
+                    <dd id="vault-last"></dd>
+                  </div>
+                  <div>
+                    <dt>Device storage</dt>
+                    <dd id="vault-local"></dd>
+                  </div>
+                </dl>
+                <button type="button" class="button secondary" id="vault-csv">
+                  Download spreadsheet (CSV)
+                </button>
+                <h4>Recovery history</h4>
+                <p>
+                  Restore a copy saved on this device before an import. Clearing site data removes
+                  these copies.
+                </p>
+                <div id="vault-history"></div>
+              </details>
+              <section
+                id="vault-preview"
+                class="vault-rule"
+                aria-labelledby="vault-preview-title"
+                hidden
+              >
+                <h3 id="vault-preview-title" tabindex="-1">Import preview</h3>
+                <p id="vault-source"></p>
+                <dl class="vault-summary" id="vault-summary"></dl>
+                <div id="vault-errors" class="vault-warning" hidden></div>
+                <div id="vault-options">
+                  <details id="vault-replace">
+                    <summary>Replacement options</summary>
+                    <fieldset class="vault-modes">
+                      <legend>Import mode</legend>
+                      <label
+                        ><input type="radio" name="vault-mode" value="merge" checked /> Keep current
+                        titles</label
+                      >
+                      <label
+                        ><input type="radio" name="vault-mode" value="restore" /> Replace
+                        collection</label
+                      >
+                    </fieldset>
+                  </details>
+                  <p id="vault-mode-note"></p>
+                  <div id="vault-conflicts"></div>
+                  <div id="vault-protect" class="vault-warning" hidden>
+                    <strong>Replace this collection</strong>
+                    <p>
+                      Every current title and rating will be replaced by the previewed archive.
+                      Download the current collection first.
+                    </p>
+                    <button type="button" class="button secondary" id="vault-copy">
+                      Download recovery JSON
+                    </button>
+                    <label
+                      ><input type="checkbox" id="vault-consent" disabled /> I have my recovery file
+                      and want to replace this collection.</label
+                    >
+                  </div>
+                  <button type="button" class="button primary" id="vault-apply">
+                    Confirm merge
+                  </button>
+                </div>
+                <button type="button" id="vault-cancel" class="text-button">Cancel preview</button>
+              </section>
+              <div class="vault-reminder" id="vault-reminder" hidden>
+                <span>Several titles have changed. Generate a fresh JSON backup.</span>
+                <button type="button" id="vault-dismiss" class="text-button">
+                  Dismiss reminder
+                </button>
+              </div>
+              <p id="vault-message" role="status" aria-atomic="true"></p>
+            </template>
+          </section>
+          <p class="cloud-message" id="account-message" role="status" aria-atomic="true"></p>
+        </section>
       </section>
     </main>
     <footer class="footer">
-      <a class="footer-brand" href="#opening" aria-label="Aftercredits home">
+      <a class="footer-brand" href="#/library" data-route="/library" aria-label="Aftercredits home">
         <img src="./assets/brand/aftercredits.svg" width="368" height="56" alt="" />
       </a>
       <button id="ambient-control" type="button" aria-pressed="true" hidden>Ambient motion</button>
-      <button id="vault-open" type="button" aria-haspopup="dialog" aria-controls="account-dialog">
+      <button id="vault-open" type="button">
         <svg class="icon" aria-hidden="true"><use href="#journal" /></svg> Data &amp; backup
       </button>
       <div class="attribution">
@@ -535,7 +737,8 @@
             <fieldset id="watch-destination" hidden>
               <legend class="sr-only">Save title as</legend>
               <label
-                ><input type="radio" name="destination" value="watched" checked />Already watched</label
+                ><input type="radio" name="destination" value="watched" checked />Already
+                watched</label
               >
               <label><input type="radio" name="destination" value="planned" />Watch later</label>
             </fieldset>
@@ -582,7 +785,10 @@
             <div id="picked" hidden></div>
             <div id="matches" role="group" aria-label="Matching titles"></div>
           </div>
-          <aside class="future-ticket" hidden><svg class="icon"><use href="#ticket"/></svg><strong>Admit one.</strong><span>Saved for a future screening</span></aside>
+          <aside class="future-ticket" hidden>
+            <svg class="icon"><use href="#ticket" /></svg><strong>Admit one.</strong
+            ><span>Saved for a future screening</span>
+          </aside>
           <section class="rating-bay" aria-labelledby="rating-label">
             <div class="meter">
               <label id="rating-label" class="field-label" for="rating">Your rating</label>
@@ -618,7 +824,9 @@
         </div>
         <div class="editor-foot">
           <p class="error" id="form-error" role="alert"></p>
-          <button type="button" id="open-duplicate" class="text-button" hidden>View saved title</button>
+          <button type="button" id="open-duplicate" class="text-button" hidden>
+            View saved title
+          </button>
           <div class="sheet-actions">
             <button class="button secondary" type="button" data-dismiss>Cancel</button
             ><button class="button primary" id="save" type="submit">Save title</button>
@@ -683,7 +891,9 @@
               </div>
               <time id="detail-added"></time>
             </div>
-            <button type="button" id="detail-edit" class="text-button">Edit title &amp; rating</button>
+            <button type="button" id="detail-edit" class="text-button">
+              Edit title &amp; rating
+            </button>
           </div>
           <section id="journal-leaf" aria-labelledby="leaf-title" hidden>
             <header>
@@ -704,7 +914,9 @@
               <button type="button" class="button primary" id="mark-watched" hidden>
                 Mark as watched
               </button>
-              <button type="button" id="edit-journal" class="text-button">Add a journal entry</button>
+              <button type="button" id="edit-journal" class="text-button">
+                Add a journal entry
+              </button>
             </div>
             <form id="journal-form" hidden>
               <label id="journal-rating-field" hidden
@@ -769,151 +981,7 @@
         ><button type="button" class="button secondary" id="pick-detail">View title</button>
       </footer>
     </dialog>
-    <dialog id="account-dialog" aria-labelledby="center-title" class="pane glass-sheet">
-      <header class="center-bar">
-        <span class="center-mark" aria-hidden="true"
-          ><svg viewBox="0 0 54 56">
-            <use href="./assets/brand/aftercredits.svg#upper-frame" />
-            <use href="./assets/brand/aftercredits.svg#lower-frame" />
-            <use class="splice-light" href="./assets/brand/aftercredits.svg#light" /></svg
-        ></span>
-        <h2 id="center-title">Account Center</h2>
-        <button type="button" class="close-button" id="account-close" aria-label="Close Account Center">
-          <svg class="icon" aria-hidden="true"><use href="#x" /></svg>
-        </button>
-      </header>
-      <aside class="center-rail">
-        <nav id="center-nav" aria-label="Account sections">
-          <button type="button" data-center="overview">
-            <svg class="icon" aria-hidden="true"><use href="#layout-screen" /></svg
-            ><span>Overview</span>
-          </button>
-          <button type="button" data-center="profile">
-            <svg class="icon" aria-hidden="true"><use href="#person" /></svg><span>Profile</span>
-          </button>
-          <button type="button" data-center="preferences">
-            <svg class="icon" aria-hidden="true"><use href="#filter-sliders" /></svg
-            ><span>Preferences</span>
-          </button>
-          <button type="button" data-center="data" aria-label="Data &amp; backup">
-            <svg class="icon" aria-hidden="true"><use href="#backup" /></svg
-            ><span class="nav-long">Data &amp; backup</span><span class="nav-short">Backup</span>
-          </button>
-          <button type="button" data-center="security">
-            <svg class="icon" aria-hidden="true"><use href="#shield" /></svg><span>Security</span>
-          </button>
-        </nav>
-        <button type="button" class="guest-settings" id="center-guest">
-          <svg class="icon" aria-hidden="true"><use href="#journal" /></svg>Guest settings
-        </button>
-        <button type="button" class="rail-exit" id="center-signout" hidden>
-          <svg class="icon" aria-hidden="true"><use href="#leave" /></svg>Sign out
-        </button>
-        <div class="rail-scene" aria-hidden="true"></div>
-      </aside>
-      <section class="account-content" aria-labelledby="account-heading">
-        <h3 id="account-heading" tabindex="-1">Overview</h3>
-        <div id="account-body"></div>
-        <section id="vault" aria-label="Backup tools" hidden>
-          <template id="vault-content">
-            <div id="vault-actions" class="backup-actions">
-              <button type="button" id="vault-json" class="center-row">
-                <svg class="icon"><use href="#backup" /></svg
-                ><span
-                  ><strong>Download a backup</strong
-                  ><small>Take a copy of every title and rating.</small></span
-                ><svg class="icon"><use href="#next" /></svg>
-              </button>
-              <label class="center-row vault-file"
-                ><svg class="icon"><use href="#journal" /></svg
-                ><span
-                  ><strong>Import a collection</strong
-                  ><small>Review a backup before adding titles.</small></span
-                ><svg class="icon"><use href="#next" /></svg
-                ><input
-                  type="file"
-                  accept=".json,application/json"
-                  id="vault-file"
-                  aria-label="Import a collection"
-              /></label>
-              <button type="button" id="vault-guest" class="center-row" hidden>
-                <svg class="icon"><use href="#person" /></svg
-                ><span><strong>Review guest titles</strong><small></small></span
-                ><svg class="icon"><use href="#next" /></svg>
-              </button>
-            </div>
-            <details id="vault-advanced">
-              <summary>Advanced options</summary>
-              <dl class="backup-facts">
-                <div>
-                  <dt>Last backup generated</dt>
-                  <dd id="vault-last"></dd>
-                </div>
-                <div>
-                  <dt>Device storage</dt>
-                  <dd id="vault-local"></dd>
-                </div>
-              </dl>
-              <button type="button" class="button secondary" id="vault-csv">
-                Download spreadsheet (CSV)
-              </button>
-              <h4>Recovery history</h4>
-              <p>
-                Restore a copy saved on this device before an import. Clearing site data removes these
-                copies.
-              </p>
-              <div id="vault-history"></div>
-            </details>
-            <section id="vault-preview" class="vault-rule" aria-labelledby="vault-preview-title" hidden>
-              <h3 id="vault-preview-title" tabindex="-1">Import preview</h3>
-              <p id="vault-source"></p>
-              <dl class="vault-summary" id="vault-summary"></dl>
-              <div id="vault-errors" class="vault-warning" hidden></div>
-              <div id="vault-options">
-                <details id="vault-replace">
-                  <summary>Replacement options</summary>
-                  <fieldset class="vault-modes">
-                    <legend>Import mode</legend>
-                    <label
-                      ><input type="radio" name="vault-mode" value="merge" checked /> Keep current
-                      titles</label
-                    >
-                    <label
-                      ><input type="radio" name="vault-mode" value="restore" /> Replace
-                      collection</label
-                    >
-                  </fieldset>
-                </details>
-                <p id="vault-mode-note"></p>
-                <div id="vault-conflicts"></div>
-                <div id="vault-protect" class="vault-warning" hidden>
-                  <strong>Replace this collection</strong>
-                  <p>
-                    Every current title and rating will be replaced by the previewed archive. Download
-                    the current collection first.
-                  </p>
-                  <button type="button" class="button secondary" id="vault-copy">
-                    Download recovery JSON
-                  </button>
-                  <label
-                    ><input type="checkbox" id="vault-consent" disabled /> I have my recovery file and
-                    want to replace this collection.</label
-                  >
-                </div>
-                <button type="button" class="button primary" id="vault-apply">Confirm merge</button>
-              </div>
-              <button type="button" id="vault-cancel" class="text-button">Cancel preview</button>
-            </section>
-            <div class="vault-reminder" id="vault-reminder" hidden>
-              <span>Several titles have changed. Generate a fresh JSON backup.</span>
-              <button type="button" id="vault-dismiss" class="text-button">Dismiss reminder</button>
-            </div>
-            <p id="vault-message" role="status" aria-atomic="true"></p>
-          </template>
-        </section>
-        <p class="cloud-message" id="account-message" role="status" aria-atomic="true"></p>
-      </section>
-    </dialog>
+
     <div id="toast" role="status"></div>
     <noscript><p class="wrap">Enable JavaScript to add and manage your watch journal.</p></noscript>
   </body>

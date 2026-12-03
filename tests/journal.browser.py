@@ -1,4 +1,7 @@
+
 """Run Phase 4B against disposable private archives and locally served catalog/art fixtures."""
+
+
 
 import csv
 from io import StringIO
@@ -74,9 +77,14 @@ def routes(ctx):
 
 
 def shelf(page, name):
-    button = page.locator(f".shelf-tabs [data-shelf={name}]")
-    button.click()
-    expect(button).to_have_attribute("aria-pressed", "true")
+    if name == "planned":
+        page.locator("#watchlist-open").click()
+        expect(page.locator("#watchlist-open")).to_have_attribute("aria-current", "page")
+    else:
+        page.locator("#library-open").click()
+        button = page.locator(f".shelf-tabs [data-shelf={name}]")
+        button.click()
+        expect(button).to_have_attribute("aria-pressed", "true")
 
 
 def capture(page, name):

@@ -15,13 +15,17 @@ function button(text, action, cls = 'atlas-link') {
   b.onclick = action;
   return b;
 }
-let dialog, body, periodInput, mediaInput, status, trigger, getEntries, browse, report;
+let activation = 0,
+  wrapped,
+  wrappedTrigger,
+  beforeWrappedMode,
+  wrappedClosing = false,
+  routeMode;
+let dialog, body, periodInput, mediaInput, status, getEntries, browse, report;
 let period = 'all',
   media = 'all',
   mode = 'dna',
   chapter = 0,
-  closing = false,
-  opening = false,
   styleReady,
   lastInput,
   sharePending = false;
@@ -50,25 +54,33 @@ function coverage() {
     (period === 'all' ? '' : ' Undated titles are outside this period.')
   );
 }
-async function close() {
-  if (closing) return;
-  closing = true;
-  try {
-    await hideDialog(dialog, trigger);
-    trigger.focus({ preventScroll: true });
-  } finally {
-    closing = false;
-    lastInput = null;
+export function leaveInsights() {
+  activation++;
+  if (wrapped?.open) wrapped.close();
+  if (dialog) {
+    dialog.querySelector('.insights-foot').before(body);
+    dialog.hidden = true;
   }
+  lastInput = null;
+}
+async function closeWrapped() {
+  if (wrappedClosing || !wrapped.open) return;
+  wrappedClosing = true;
+  const ticket = activation;
+  await hideDialog(wrapped, wrappedTrigger);
+  wrappedClosing = false;
+  if (ticket !== activation || dialog.hidden) return;
+  dialog.querySelector('.insights-foot').before(body);
+  mode = beforeWrappedMode || 'dna';
+  render();
+  wrappedTrigger?.focus({ preventScroll: true });
 }
 async function discover(filter = {}, targetShelf = 'watched') {
-  if (closing) return;
   const selectedMedia = media;
   const dateFilter =
     targetShelf === 'watched' || targetShelf === 'favorites'
       ? { watchedFrom: report.bounds.from, watchedTo: report.bounds.to }
       : {};
-  await close();
   assertScope();
   browse({ ...filter, ...dateFilter }, selectedMedia, targetShelf);
 }
@@ -206,7 +218,7 @@ function renderDNA() {
     left.append(
       button(report.favorites.length + ' personal favorites →', () => discover({}, 'favorites'))
     );
-  left.append(button('Play my Wrapped', () => setMode('wrapped'), 'button primary atlas-play'));
+
   const why = el('details', 'atlas-method');
   why.append(el('summary', '', 'How this identity is chosen'));
   why.append(
@@ -384,10 +396,22 @@ function renderViewing() {
 }
 function setMode(next) {
   if (!report) return;
+  if (next !== 'wrapped') {
+    if (wrapped?.open) {
+      closeWrapped();
+      return;
+    }
+    routeMode(next);
+    return;
+  }
+  beforeWrappedMode = mode;
+  wrappedTrigger = document.activeElement;
   mode = next;
   chapter = 0;
+  wrapped.append(body);
+  showDialog(wrapped, wrappedTrigger);
   render();
-  body.focus({ preventScroll: true });
+  wrapped.querySelector('.insights-close').focus({ preventScroll: true });
 }
 async function share() {
   if (sharePending) return;
@@ -398,9 +422,10 @@ async function share() {
     const { downloadCard } = await import('./share.js');
     assertScope();
     await downloadCard(data, assertScope);
-    if (dialog.open) status.textContent = 'Share card generated. It contains aggregate facts only.';
+    if (!dialog.hidden)
+      status.textContent = 'Share card generated. It contains aggregate facts only.';
   } catch {
-    if (dialog.open) status.textContent = 'The card could not be generated. Please try again.';
+    if (!dialog.hidden) status.textContent = 'The card could not be generated. Please try again.';
   } finally {
     sharePending = false;
   }
@@ -469,7 +494,7 @@ function step(direction) {
   render();
 }
 function render() {
-  if (!dialog?.open || closing) return;
+  if (!dialog || dialog.hidden) return;
   const focused = document.activeElement;
   const focusName = body.contains(focused)
     ? focused.getAttribute('aria-label') || focused.textContent
@@ -524,7 +549,7 @@ function update() {
   render();
 }
 export function updateInsights() {
-  if (!dialog?.open || closing) return;
+  if (!dialog || dialog.hidden) return;
   try {
     update();
   } catch {
@@ -541,9 +566,15 @@ export function updateInsights() {
   }
 }
 function mount() {
-  dialog = el('dialog', 'insights-window');
+  dialog = el('section', 'insights-window route-view');
+  dialog.hidden = true;
   dialog.id = 'insights-dialog';
   dialog.setAttribute('aria-label', 'Insights');
+  const masthead = el('header', 'page-masthead insights-masthead');
+  const title = el('h1', '', 'Your cinema, in perspective.');
+  title.tabIndex = -1;
+  title.id = 'insights-heading';
+  masthead.append(el('p', 'page-eyebrow', 'A PERSONAL CINEMA STORY'), title);
   const header = el('header', 'insights-header');
   const brand = el('div', 'insights-brand');
   brand.append(icon('insights-icon'), el('strong', '', 'Insights'));
@@ -558,10 +589,7 @@ function mount() {
     b.dataset.insightTab = key;
     tabs.append(b);
   }
-  const exit = button('', close, 'icon-button insights-close');
-  exit.setAttribute('aria-label', 'Close Insights');
-  exit.append(icon('x'));
-  header.append(brand, tabs, exit);
+  header.append(tabs);
   const controls = el('div', 'insight-selectors');
   periodInput = el('select');
   periodInput.id = 'insight-period';
@@ -597,13 +625,24 @@ function mount() {
   status = el('p', 'insight-status');
   status.setAttribute('role', 'status');
   foot.append(status);
-  dialog.append(header, controls, body, foot);
-  document.body.append(dialog);
-  dialog.oncancel = (e) => {
+  dialog.append(masthead, header, controls, body, foot);
+  document.getElementById('main-content').append(dialog);
+  wrapped = el('dialog', 'insights-window wrapped-window');
+  wrapped.id = 'wrapped-dialog';
+  wrapped.dataset.mode = 'wrapped';
+  wrapped.setAttribute('aria-label', 'AFTERCREDITS Wrapped');
+  const bar = el('header', 'wrapped-bar');
+  const exit = button('', closeWrapped, 'icon-button insights-close');
+  exit.setAttribute('aria-label', 'Exit Wrapped');
+  exit.append(icon('x'));
+  bar.append(el('strong', '', 'AFTERCREDITS / WRAPPED'), exit);
+  wrapped.append(bar);
+  document.body.append(wrapped);
+  wrapped.oncancel = (e) => {
     e.preventDefault();
-    close();
+    closeWrapped();
   };
-  dialog.onkeydown = (e) => {
+  wrapped.onkeydown = (e) => {
     if (mode !== 'wrapped' || e.target.closest('select,input,textarea')) return;
     if (['ArrowRight', 'ArrowLeft'].includes(e.key)) {
       e.preventDefault();
@@ -630,22 +669,18 @@ function mount() {
     { passive: true }
   );
 }
-export async function openInsights(opener, snapshot, navigate) {
-  if (opening || dialog?.open || closing) return;
-  opening = true;
-  try {
-    await styles();
-    assertScope();
-    if (!dialog) mount();
-    trigger = opener;
-    getEntries = snapshot;
-    browse = navigate;
-    lastInput = null;
-    status.textContent = '';
-    showDialog(dialog, trigger);
-    updateInsights();
-    dialog.querySelector('.insights-close').focus({ preventScroll: true });
-  } finally {
-    opening = false;
-  }
+export async function openInsights(opener, snapshot, navigate, onMode, routeSection = '', signal) {
+  const ticket = ++activation;
+  await styles();
+  if (signal?.aborted || ticket !== activation) return;
+  assertScope();
+  if (!dialog) mount();
+  getEntries = snapshot;
+  browse = navigate;
+  routeMode = onMode;
+  mode = routeSection === 'viewing' ? 'viewing' : 'dna';
+  lastInput = null;
+  status.textContent = '';
+  dialog.hidden = false;
+  updateInsights();
 }

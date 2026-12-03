@@ -1,4 +1,7 @@
+
 """Phase 5B flow regressions and comparable captures on isolated local archives."""
+
+
 
 import json
 import os
@@ -176,7 +179,7 @@ def journeys(browser, mobile):
         assert actual["rating"] == 7.5 and not actual["cinemaJournal"].get("watchedOn")
         page.keyboard.press("Escape")
         expect(page.locator(".empty")).to_be_visible()
-        page.locator("[data-shelf=watched]").click()
+        page.locator("#library-open").click()
     if mobile and not BASELINE:
         for width, height in [
             (320, 568),

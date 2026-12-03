@@ -1,4 +1,7 @@
+
 """One-window navigation, preferences and the foreground scheduler on a disposable origin."""
+
+from page_navigation import dismiss, library
 
 import os
 import runpy
@@ -21,13 +24,13 @@ def guest_center(browser, url, services):
     page.locator("#vault-open").press("Enter")
     expect(page.locator("#vault-json")).to_be_visible()
     page.evaluate("window.centerIdentity = document.querySelector('#account-dialog')")
-    assert page.locator("dialog:modal").count() == 1
+    assert page.locator("dialog:modal").count() == 0
     expect(page.locator("#vault-advanced")).not_to_have_attribute("open", "")
     f["capture"](page, capture_dir, "backup-desktop")
     for name in ["profile", "preferences", "security", "data", "overview"]:
         section(page, name)
         expect(page.locator("#account-heading")).to_be_focused()
-        assert page.evaluate("window.centerIdentity===document.querySelector('dialog:modal')")
+        assert page.evaluate("window.centerIdentity===document.querySelector('#account-dialog')")
     expect(page.locator("#center-name")).to_have_text("Guest journal")
     expect(page.locator(".cloud-state")).to_have_text("Saved on this device")
     section(page, "preferences")
@@ -47,8 +50,7 @@ def guest_center(browser, url, services):
         page.set_viewport_size(dict(width=width, height=844))
         assert page.locator("#account-dialog").evaluate("""(e) => {
           const box=e.getBoundingClientRect(), pane=e.querySelector('.account-content');
-          return e.scrollWidth<=e.clientWidth && pane.scrollWidth<=pane.clientWidth &&
-            (innerWidth>680 || (box.width===innerWidth && box.height===innerHeight));
+          return e.scrollWidth<=e.clientWidth && pane.scrollWidth<=pane.clientWidth;
         }""")
     page.set_viewport_size(dict(width=390, height=844))
     f["capture"](page, capture_dir, "preferences-mobile")
@@ -61,8 +63,8 @@ def guest_center(browser, url, services):
                 """async() => (await axe.run('#account-dialog',{runOnly:['wcag2a','wcag2aa','wcag21aa']})).violations.map(v=>[v.id,v.nodes.map(n=>n.target)])"""
             )
             assert not issues, (name, issues)
-    page.keyboard.press("Escape")
-    expect(page.locator("#vault-open")).to_be_focused()
+    dismiss(page)
+    expect(page.locator("#library-heading")).to_be_focused()
     expect(page.locator("body")).to_have_attribute("data-browse", "compact")
     expect(page.locator("#order")).to_have_value("highest")
     page.locator("[data-section=tv]").click()
@@ -71,7 +73,7 @@ def guest_center(browser, url, services):
     f["button"](page, "Forgot password?").click()
     expect(page.locator("#account-body")).to_contain_text("Recovery email is unavailable")
     expect(f["button"](page, "Send recovery code")).to_have_count(0)
-    page.locator("#center-guest").click()
+    page.locator("[data-center=overview]").click()
     expect(page.locator("#center-name")).to_have_text("Guest journal")
     assert not errors, errors
     context.close()
@@ -87,7 +89,7 @@ def foreground(browser, url, services):
         f["login"](page, email, pw)
         f["signed_in"](page, uid)
         f["synced"](page)
-        page.locator("#account-close").click()
+        library(page)
     # A remote edit arrives while the reader is already visible. No settings UI is open.
     f["change"](
         writer, dict(action="add", title="Morning screening", rating=8.5, mediaType="movie")
@@ -97,7 +99,7 @@ def foreground(browser, url, services):
         arg=key,
     )
     reader.clock.fast_forward(61000)
-    expect(reader.locator("#headline")).to_have_text("Morning screening")
+    expect(reader.locator(".library-title").first).to_have_text("Morning screening")
     f["account"](reader)
     expect(reader.locator(".cloud-state")).to_have_text("All changes saved")
     pulls = []

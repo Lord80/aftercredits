@@ -1,4 +1,7 @@
+
 """Discover using isolated catalog/artwork and disposable Supabase services only."""
+
+from page_navigation import dismiss
 
 import json
 import os
@@ -177,16 +180,17 @@ def ui(browser, url, services):
     capture(page, "title-desktop")
     axe(page)
     request_count = len(net["requests"])
-    page.keyboard.press("Escape")
+    dismiss(page)
     page.locator(".discover-feature .text-button").click()
     expect(page.locator(".discover-status")).to_have_text("Title details ready.")
     assert len(net["requests"]) == request_count
+    dismiss(page)
     page.locator("[data-discover-tab=explore]").click()
     ready(page)
     expect(page.locator("#discover-genre")).to_be_visible()
     page.locator(".discover-feature .text-button").click()
     expect(page.locator(".discover-projection")).to_be_visible()
-    page.keyboard.press("Escape")
+    dismiss(page)
     expect(page.locator(".discover-feature")).to_be_visible()
     page.locator("[data-discover-tab=explore]").click()
     ready(page)
@@ -209,7 +213,7 @@ def ui(browser, url, services):
     page.locator(".discover-feature [data-save]").click()
     expect(page.locator(".discover-status")).to_contain_text("Added to your watchlist")
     assert any(e["mediaType"] == "tv" and e["rating"] is None for e in fixture["entries"](page))
-    page.keyboard.press("Escape")
+    dismiss(page)
     page.reload()
     assert len(fixture["entries"](page)) == 8
     for width in (320, 360, 390, 430, 768):
@@ -224,16 +228,16 @@ def ui(browser, url, services):
             page.locator(".discover-feature .text-button").click()
             expect(page.locator(".discover-status")).to_have_text("Title details ready.")
             capture(page, "title-mobile")
-            page.keyboard.press("Escape")
-        page.keyboard.press("Escape")
-        expect(page.locator("#discover-open")).to_be_focused()
+            dismiss(page)
+        dismiss(page)
+        expect(page.locator("#library-heading")).to_be_focused()
     # A partial catalog is usable and explicitly labeled.
     page.reload()
     net["fail_genre"] = True
     page.locator("#discover-open").click()
     expect(page.locator(".discover-feature")).to_be_visible()
     expect(page.locator(".discover-status")).to_contain_text("partial")
-    page.keyboard.press("Escape")
+    dismiss(page)
     net["fail_genre"] = False
     page.reload()
     # A slower previous media selection cannot replace a newer selection.
@@ -258,7 +262,7 @@ def ui(browser, url, services):
             "nodes=>nodes.map(n=>n.dataset.catalog)"
         )
     )
-    page.keyboard.press("Escape")
+    dismiss(page)
     net["hold_movie"] = False
     page.reload()
     # A cached candidate can be saved offline; opening a fresh catalog is honest about connectivity.
@@ -268,10 +272,10 @@ def ui(browser, url, services):
     expect(page.locator(".discover-status")).to_contain_text("Offline")
     page.locator(".discover-feature [data-save]").click()
     expect(page.locator(".discover-status")).to_contain_text("Added to your watchlist")
-    page.keyboard.press("Escape")
+    dismiss(page)
     page.locator("#discover-open").click()
     expect(page.locator(".discover-empty")).to_contain_text("offline")
-    page.keyboard.press("Escape")
+    dismiss(page)
     expect(page.locator("#results")).to_be_visible()
     ctx.set_offline(False)
     page.reload()
@@ -291,8 +295,8 @@ def ui(browser, url, services):
     page.locator(".discover-projection [data-save]").click()
     expect(page.locator(".discover-status")).to_contain_text("catalog summary was saved")
     assert len(net["requests"]) == requests_before_save
-    page.keyboard.press("Escape")
-    page.keyboard.press("Escape")
+    dismiss(page)
+    dismiss(page)
     # Empty archives get a clearly nonpersonal selection. Malformed hits stay unsaved.
     page.evaluate(
         'localStorage.setItem("aftercredits.collection.v2",JSON.stringify({version:3,entries:[]}))'
@@ -305,7 +309,7 @@ def ui(browser, url, services):
     for _ in range(4):
         page.locator("[data-discover-tab=explore]").click()
         page.locator("[data-discover-tab=you]").click()
-    page.keyboard.press("Escape")
+    dismiss(page)
     expect(page.locator("#discover-dialog")).to_be_hidden()
     assert not errors, errors
     ctx.close()
@@ -322,7 +326,7 @@ def cloud(browser, url, s):
         fixture["login"](p, email, password)
         fixture["signed_in"](p, uid)
         fixture["synced"](p)
-        p.keyboard.press("Escape")
+        dismiss(p)
     pa.locator("#discover-open").click()
     ready(pa)
     # Readiness can change without any entry changing. Exercise that UI boundary
@@ -362,7 +366,7 @@ def cloud(browser, url, s):
     ready(pa)
     pa.locator(".discover-feature [data-save]").click()
     expect(pa.locator(".discover-status")).to_contain_text("Added to your watchlist")
-    pa.keyboard.press("Escape")
+    dismiss(pa)
     fixture["synced"](pa)
     pb.evaluate("dispatchEvent(new Event('online'))")
     pb.wait_for_function(
@@ -374,20 +378,20 @@ def cloud(browser, url, s):
     pa.reload(wait_until="domcontentloaded")
     pa.locator("#discover-open").click()
     expect(pa.locator(".discover-empty")).to_contain_text("offline")
-    pa.keyboard.press("Escape")
+    dismiss(pa)
     assert len(fixture["entries"](pa)) == 2
     a.set_offline(False)
     fixture["signout"](pa)
-    pa.keyboard.press("Escape")
+    dismiss(pa)
     pa.locator("#discover-open").click()
     ready(pa)
     expect(pa.locator(".discover-intro .discover-eyebrow")).to_contain_text("NOT PERSONALIZED")
     assert pa.locator('[data-catalog="' + key + '"]').count() == 1
-    pa.keyboard.press("Escape")
+    dismiss(pa)
     other, pw, _ = s["users"][1]
     fixture["login"](pa, other, pw)
     fixture["signed_in"](pa)
-    pa.keyboard.press("Escape")
+    dismiss(pa)
     pa.locator("#discover-open").click()
     ready(pa)
     assert pa.locator('[data-catalog="' + key + '"]').count() == 1

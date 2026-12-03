@@ -1,4 +1,7 @@
+
 """Insights, Wrapped and cloud changes in isolated Chromium and Supabase fixtures."""
+
+from page_navigation import dismiss
 
 import json
 import os
@@ -67,8 +70,8 @@ def ui(browser, url, services):
 
     image = Image.open(pending.value.path())
     assert image.format == "PNG" and image.size == (1080, 1350)
-    page.keyboard.press("Escape")
-    expect(page.locator("#insights-open")).to_be_focused()
+    dismiss(page)
+    expect(page.locator("[data-insight-tab=wrapped]")).to_be_focused()
     for count in (3, 100, 1000):
         rows = [seed(i) for i in range(count)]
         raw = json.dumps(dict(version=3, entries=rows))
@@ -81,7 +84,7 @@ def ui(browser, url, services):
         )
         assert page.locator("#insights-dialog *").count() < 300
         assert fixture["read"](page, fixture["GUEST"]) == raw
-        page.keyboard.press("Escape")
+        dismiss(page)
     page.evaluate(
         "v=>localStorage.setItem('aftercredits.collection.v2',JSON.stringify({version:3,entries:v}))",
         [seed(i) for i in range(36)],
@@ -118,6 +121,7 @@ def ui(browser, url, services):
     ).locator(".atlas-bar").first.click()
     expect(page.locator("#active-filters")).to_contain_text("Release year")
     page.locator("#insights-open").click()
+    page.locator("[data-insight-tab=viewing]").click()
     page.locator(".insight-section").filter(
         has=page.get_by_role("heading", name="Original languages")
     ).locator(".atlas-bar").first.click()
@@ -139,9 +143,9 @@ def ui(browser, url, services):
     page.emulate_media(reduced_motion="no-preference")
     for _ in range(10):
         page.keyboard.press("ArrowRight")
-    page.keyboard.press("Escape")
-    expect(page.locator("#insights-dialog")).to_be_hidden()
-    expect(page.locator("#insights-open")).to_be_focused()
+    dismiss(page)
+    expect(page.locator("#wrapped-dialog")).to_be_hidden()
+    expect(page.locator("[data-insight-tab=wrapped]")).to_be_focused()
     page.emulate_media(reduced_motion="reduce")
     for width in (320, 360, 390, 430, 768):
         page.set_viewport_size(dict(width=width, height=844))
@@ -155,7 +159,7 @@ def ui(browser, url, services):
             page.locator("[data-insight-tab=wrapped]").click()
             page.keyboard.press("ArrowRight")
             capture(page, "wrapped-mobile")
-        page.keyboard.press("Escape")
+        dismiss(page)
     # Another tab imports and restores while Insights stays open.
     page.locator("#insights-open").click()
     page.locator("[data-insight-tab=dna]").click()
@@ -188,7 +192,7 @@ def ui(browser, url, services):
         "touchend", {"changedTouches": [{"identifier": 1, "clientX": 100, "clientY": 305}]}
     )
     expect(page.locator(".chapter-counter")).to_have_text("Chapter 2 of 8")
-    page.keyboard.press("Escape")
+    dismiss(page)
     # A rejected snapshot cannot reveal an earlier valid report through another section.
     page.evaluate(
         """async rows=>{
@@ -216,7 +220,7 @@ def cloud(browser, url, s):
         fixture["login"](p, email, password)
         fixture["signed_in"](p, uid)
         fixture["synced"](p)
-        p.keyboard.press("Escape")
+        dismiss(p)
     pa.locator("#insights-open").click()
     expect(pa.locator(".atlas-heading h2").first).to_have_text("The unwritten reel")
     fixture["change"](
@@ -231,24 +235,24 @@ def cloud(browser, url, s):
     fixture["synced"](pb)
     pa.evaluate("dispatchEvent(new Event('online'))")
     expect(pa.locator(".sample-label").first).to_contain_text("1 watched titles", timeout=16000)
-    pa.keyboard.press("Escape")
+    dismiss(pa)
     pa.wait_for_function("!!navigator.serviceWorker.controller")
     a.set_offline(True)
     pa.reload(wait_until="domcontentloaded")
     pa.locator("#insights-open").click()
     expect(pa.locator(".sample-label").first).to_contain_text("1 watched titles")
-    pa.keyboard.press("Escape")
+    dismiss(pa)
     entries = fixture["entries"](pa)
     fixture["change"](pa, dict(id=entries[0]["id"], rating=8.5))
     pa.locator("#insights-open").click()
     expect(pa.locator(".atlas-metric strong").last).to_have_text("8.5")
-    pa.keyboard.press("Escape")
+    dismiss(pa)
     a.set_offline(False)
     fixture["signout"](pa)
-    pa.keyboard.press("Escape")
+    dismiss(pa)
     pa.locator("#insights-open").click()
     expect(pa.locator(".atlas-heading h2").first).to_have_text("The unwritten reel")
-    pa.keyboard.press("Escape")
+    dismiss(pa)
     other, pw2, _ = s["users"][1]
     fixture["login"](pa, other, pw2)
     fixture["signed_in"](pa)
