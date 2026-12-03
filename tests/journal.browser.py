@@ -1,7 +1,4 @@
-
 """Run Phase 4B against disposable private archives and locally served catalog/art fixtures."""
-
-
 
 import csv
 from io import StringIO
@@ -190,17 +187,19 @@ def guest(browser, url, services):
     expect(page.locator("#total")).to_have_text("00")
     expect(page.locator("#average")).to_have_text("—")
     add_later(page, True)
-    expect(page.locator("#open-duplicate")).to_be_visible()
-    page.locator("#open-duplicate").click()
+    expect(page.locator("#logging-existing")).to_be_visible()
+    page.keyboard.press("Escape")
+    page.locator("#results .open-card").first.click()
     expect(page.locator("#detail-title")).to_have_text(rec["title"])
     page.locator("#mark-watched").click()
-    expect(page.locator("#journal-rating")).to_be_focused()
-    page.locator("#journal-save").click()
+    expect(page.locator("#rating")).to_be_focused()
+    page.locator("#save").click()
     assert fixture["entries"](page) == [rec]
-    page.locator("#journal-rating").select_option("8.5")
+    page.locator("#rating").fill("8.5")
+    page.locator("#log-journal summary").click()
     page.locator("#viewed-input").fill("2024-05-18")
     page.locator("#notes-input").fill(PRIVATE_NOTE)
-    page.locator("#journal-save").click()
+    page.locator("#save").click()
     expect(page.locator("#leaf-notes")).to_have_text(PRIVATE_NOTE)
     assert page.locator("#leaf-notes em").count() == 0
     page.locator("#detail-heart").click()
@@ -408,15 +407,16 @@ def cloud(browser, url, services):
     pa.locator("#results .open-card").first.click()
     pa.locator("#edit-journal").click()
     pa.locator("#notes-input").fill(PRIVATE_NOTE)
-    pa.locator("#journal-save").click()
+    pa.locator("#save").click()
     expect(pa.locator("#leaf-notes")).to_have_text(PRIVATE_NOTE)
     assert json.loads(fixture["read"](pa, key))["pending"]
     shelf(pb, "planned")
     pb.locator("#results .open-card").first.click()
     pb.locator("#mark-watched").click()
-    pb.locator("#journal-rating").select_option("9.5")
+    pb.locator("#rating").fill("9.5")
+    pb.locator("#log-journal summary").click()
     pb.locator("#viewed-input").fill("2024-05-18")
-    pb.locator("#journal-save").click()
+    pb.locator("#save").click()
     pb.locator("#detail-heart").click()
     expect(pb.locator("#detail-heart")).to_have_attribute("aria-pressed", "true")
     settle(pb)

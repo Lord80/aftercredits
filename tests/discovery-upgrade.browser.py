@@ -1,4 +1,3 @@
-
 """Exercise a previous release -> current service-worker upgrade on one disposable origin.
 Pass a checkout of a configured earlier release as the first argument.
 """
@@ -100,6 +99,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Fixture) as server, sync_playwright()
         [[prefix + "session", session], [prefix + uid + ".archive", cache]],
     )
     page.reload()
+    page.locator("[data-layout=screening]").click()
     expect(page.locator("#headline")).to_have_text(entry["title"])
     page.wait_for_function("!!navigator.serviceWorker.controller")
     assert page.evaluate("v=>caches.keys().then(keys=>keys.some(k=>k.includes(v)))", prior_release)

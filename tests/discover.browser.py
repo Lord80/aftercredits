@@ -1,4 +1,3 @@
-
 """Discover using isolated catalog/artwork and disposable Supabase services only."""
 
 from page_navigation import dismiss
@@ -173,7 +172,7 @@ def ui(browser, url, services):
     assert saved["rating"] is None and saved["cinemaJournal"]["status"] == "planned"
     assert "quality" not in saved and "quality" not in saved["metadata"]
     expect(page.locator("#total")).to_have_text("06")
-    page.locator(".discover-feature .text-button").click()
+    page.locator(".discover-feature [data-preview]").click()
     expect(page.locator(".discover-projection")).to_be_visible()
     expect(page.locator("#discover-title-personal")).to_be_hidden()
     expect(page.locator(".discover-status")).to_have_text("Title details ready.")
@@ -181,14 +180,14 @@ def ui(browser, url, services):
     axe(page)
     request_count = len(net["requests"])
     dismiss(page)
-    page.locator(".discover-feature .text-button").click()
+    page.locator(".discover-feature [data-preview]").click()
     expect(page.locator(".discover-status")).to_have_text("Title details ready.")
     assert len(net["requests"]) == request_count
     dismiss(page)
     page.locator("[data-discover-tab=explore]").click()
     ready(page)
     expect(page.locator("#discover-genre")).to_be_visible()
-    page.locator(".discover-feature .text-button").click()
+    page.locator(".discover-feature [data-preview]").click()
     expect(page.locator(".discover-projection")).to_be_visible()
     dismiss(page)
     expect(page.locator(".discover-feature")).to_be_visible()
@@ -225,7 +224,7 @@ def ui(browser, url, services):
         if width == 390:
             capture(page, "for-you-mobile")
             axe(page)
-            page.locator(".discover-feature .text-button").click()
+            page.locator(".discover-feature [data-preview]").click()
             expect(page.locator(".discover-status")).to_have_text("Title details ready.")
             capture(page, "title-mobile")
             dismiss(page)
@@ -289,7 +288,7 @@ def ui(browser, url, services):
     page.get_by_role("button", name="Try again", exact=True).click()
     ready(page)
     net["detail_fail"] = True
-    page.locator(".discover-feature .text-button").click()
+    page.locator(".discover-feature [data-preview]").click()
     expect(page.locator(".discover-status")).to_contain_text("Full details are unavailable")
     requests_before_save = len(net["requests"])
     page.locator(".discover-projection [data-save]").click()

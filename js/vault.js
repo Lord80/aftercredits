@@ -48,6 +48,9 @@ function overview() {
     ? date.format(new Date(status.exportedAt))
     : 'None recorded';
   byId('reminder').hidden = !reminderDue(status);
+  byId('reminder').querySelector('span').textContent = owner
+    ? 'An independent backup can protect against accidental changes. Your automatic saving status is shown separately.'
+    : 'Your guest archive lives on this device. Download a backup to keep an independent copy.';
   try {
     history = checkpoints();
   } catch {

@@ -1,0 +1,219 @@
+{
+  "date": "2026-12-03",
+  "environment": "Chromium 156 / isolated local fixtures; no production records",
+  "suites": [
+    {
+      "suite": "node",
+      "command": [
+        "node",
+        "--test",
+        "tests/archive.test.mjs",
+        "tests/catalog.test.mjs",
+        "tests/cloud-cache.test.mjs",
+        "tests/discover-proxy.test.mjs",
+        "tests/discovery.test.mjs",
+        "tests/insights.test.mjs",
+        "tests/journal.test.mjs",
+        "tests/proxy.test.mjs",
+        "tests/recommendations.test.mjs",
+        "tests/router.test.mjs",
+        "tests/vault.test.mjs",
+        "tests/workflows.test.mjs"
+      ],
+      "exit_code": 0,
+      "seconds": 1.25,
+      "output": "e, throttling and network failure have actionable status codes (1.802772ms)\n\u2714 small and metadata-free archives receive explicitly nonpersonal recommendations (11.065444ms)\n\u2714 ratings and explicit favorites guide supported, factual reasons (3.772369ms)\n\u2714 exclude all owned catalog identities while keeping the movie/series identity boundary (0.76536ms)\n\u2714 diversity limits a dominant genre when alternatives exist and tie order is stable (5.219765ms)\n\u2714 retrieval sends only bounded public filter categories, never private archive contents (0.761424ms)\n\u2714 missing metadata has no invented match reason or score and Explore stays nonpersonal (1.017522ms)\n\u2714 1000 watched records keep deterministic local ranking and never change stored fields (39.100109ms)\n\u2714 routes recognize only public pages and supported sections (0.883434ms)\n\u2714 unknown, malformed and nested routes recover without interpreting input (1.717886ms)\n\u2714 new archives start in Gallery; existing layout preferences remain intact (20.306497ms)\n\u2714 full versioned, offline JSON round trip preserves every entry, metadata extension, score, timestamp and order (8.720393ms)\n\u2714 raw v2 and compatible v1 envelopes and arrays migrate offline without touching the original legacy key (4.20003ms)\n\u2714 merge counts duplicates, remakes, same-number series, normalized manual titles and field conflicts (1.257736ms)\n\u2714 ambiguous cross-links and reused local IDs cannot replace unrelated catalog records (0.737889ms)\n\u2714 invalid structures, counts, dates, unsafe nested fields, oversize files or repeated identities leave the original bytes intact (121.037731ms)\n\u2714 empty and large archives can round trip, preview and restore with an explicit recovery copy (397.102273ms)\n\u2714 spreadsheet output has UTF-8 BOM, CRLF, quoted cells, Unicode, embedded newlines and neutralized formulas (1.006776ms)\n\u2714 quota errors protect the primary, retain earlier snapshots, and prune history only as necessary (2.225446ms)\n\u2714 stale previews, cancellation and missing locks cannot mutate the archive (7.039422ms)\n\u2714 only generated JSON records a backup date, repeated no-op edits do not trigger reminders (1.516118ms)\n\u2714 export captures the clicked archive and counts a concurrent edit while its receipt is waiting (0.620295ms)\n\u2714 a mixed or damaged primary cannot be replaced, and its readable subset is labelled on export (0.524224ms)\n\u2714 new watched logs require deliberate valid half-point ratings; planned logs never invent a rating or date (7.41149ms)\n\u2714 confirmed status correction and combined journal logging preserve identity and round-trip offline (3.192693ms)\n\u2714 stale status edits, duplicate catalog submissions and storage failures preserve current bytes (2.63505ms)\n\u2714 global local search crosses shelves and media, uses Unicode and original titles, and bounds rendering (17.97899ms)\n\u2714 public catalog cache has bounded TTL and capacity; no private fields are added (0.60304ms)\n\u2139 tests 71\n\u2139 suites 0\n\u2139 pass 71\n\u2139 fail 0\n\u2139 cancelled 0\n\u2139 skipped 0\n\u2139 todo 0\n\u2139 duration_ms 1162.503574\n"
+    },
+    {
+      "suite": "accounts",
+      "command": [
+        "python",
+        "tests/accounts.browser.py"
+      ],
+      "exit_code": 0,
+      "seconds": 21.55,
+      "output": "Passed opt-in signup, confirmed email codes, profile, empty first connection, cached return and CAPTCHA adapter checks.\n"
+    },
+    {
+      "suite": "center",
+      "command": [
+        "python",
+        "tests/center.browser.py"
+      ],
+      "exit_code": 0,
+      "seconds": 21.32,
+      "output": "Passed unified navigation, shared preferences, mobile accessibility, automatic foreground convergence, cancellation and bounded retry checks.\n"
+    },
+    {
+      "suite": "cloud",
+      "command": [
+        "python",
+        "tests/cloud.browser.py"
+      ],
+      "exit_code": 0,
+      "seconds": 32.12,
+      "output": "PASS \u00b7 two-device auth, migration, lost response, offline restart, conflicts, vault operations, account isolation and recovery.\n"
+    },
+    {
+      "suite": "picker",
+      "command": [
+        "python",
+        "tests/picker.browser.py"
+      ],
+      "exit_code": 0,
+      "seconds": 7.31,
+      "output": "Passed catalog, half-point persistence, poster stage and filmstrip navigation checks.\n"
+    },
+    {
+      "suite": "journal",
+      "command": [
+        "python",
+        "tests/journal.browser.py"
+      ],
+      "exit_code": 0,
+      "seconds": 27.76,
+      "output": "Passed guest\nPassed showcase\n----------------------------------------\nException occurred during processing of request from ('127.0.0.1', 44386)\nTraceback (most recent call last):\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/socketserver.py\", line 697, in process_request_thread\n    self.finish_request(request, client_address)\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/socketserver.py\", line 362, in finish_request\n    self.RequestHandlerClass(request, client_address, self)\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/http/server.py\", line 676, in __init__\n    super().__init__(*args, **kwargs)\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/socketserver.py\", line 766, in __init__\n    self.handle()\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/http/server.py\", line 440, in handle\n    self.handle_one_request()\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/http/server.py\", line 428, in handle_one_request\n    method()\n  File \"/workspace/aftercredits/tests/cloud.browser.py\", line 100, in do_GET\n    super().do_GET()\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/http/server.py\", line 683, in do_GET\n    self.copyfile(f, self.wfile)\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/http/server.py\", line 882, in copyfile\n    shutil.copyfileobj(source, outputfile)\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/shutil.py\", line 204, in copyfileobj\n    fdst_write(buf)\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/socketserver.py\", line 845, in write\n    self._sock.sendall(b)\nBrokenPipeError: [Errno 32] Broken pipe\n----------------------------------------\nPassed cloud\n"
+    },
+    {
+      "suite": "insights",
+      "command": [
+        "python",
+        "tests/insights.browser.py"
+      ],
+      "exit_code": 0,
+      "seconds": 32.89,
+      "output": "Passed Insights, charts, Wrapped, share cards, responsive layout and accessibility.\nPassed synchronized updates, offline reopening and account isolation.\n"
+    },
+    {
+      "suite": "discover",
+      "command": [
+        "python",
+        "tests/discover.browser.py"
+      ],
+      "exit_code": 0,
+      "seconds": 24.66,
+      "output": "Passed Discover ranking UI, controls, watchlist saves, offline/error states, mobile layouts and accessibility.\nPassed synchronized exclusions, movie/series watchlist sync and account isolation.\n"
+    },
+    {
+      "suite": "vault",
+      "command": [
+        "python",
+        "tests/vault.browser.py",
+        "http://127.0.0.1:8547/"
+      ],
+      "exit_code": 0,
+      "seconds": 24.85,
+      "output": "Passed file downloads, CSV readback, validation, merge choices, restore and recovery, cancellation, lock contention and storage failures.\n"
+    },
+    {
+      "suite": "discovery",
+      "command": [
+        "python",
+        "tests/discovery.browser.py",
+        "http://127.0.0.1:8547/"
+      ],
+      "exit_code": 0,
+      "seconds": 14.2,
+      "output": "Passed discovery, layouts, ranges, persistence, CRUD, responsive and collection-size checks.\n"
+    },
+    {
+      "suite": "motion",
+      "command": [
+        "python",
+        "tests/motion.browser.py",
+        "http://127.0.0.1:8547/"
+      ],
+      "exit_code": 0,
+      "seconds": 15.69,
+      "output": "Passed rapid navigation, interrupted projection, resize, focus restoration, atmosphere lifecycle, saving under sorting and animation fallbacks.\n"
+    },
+    {
+      "suite": "finish",
+      "command": [
+        "python",
+        "tests/finish.browser.py",
+        "http://127.0.0.1:8547/"
+      ],
+      "exit_code": 0,
+      "seconds": 11.1,
+      "output": "Passed locked archive reads, serialized saves, filmstrip names and reordering, short pickers and interrupted projection.\n"
+    },
+    {
+      "suite": "perfection",
+      "command": [
+        "python",
+        "tests/perfection.browser.py",
+        "http://127.0.0.1:8547/"
+      ],
+      "exit_code": 0,
+      "seconds": 19.62,
+      "output": "Passed isolated detail/edit, journal cancellation, filter disclosure, watchlist copy, delayed-save protection, touch sizing and focus checks.\n"
+    },
+    {
+      "suite": "readiness",
+      "command": [
+        "python",
+        "tests/readiness.browser.py",
+        "http://127.0.0.1:8547/"
+      ],
+      "exit_code": 0,
+      "seconds": 9.28,
+      "output": "PASS: invalid catalog rejection, valid-summary fallback, exact backup, inert markup, reload, desktop/mobile and accessibility.\n"
+    },
+    {
+      "suite": "product",
+      "command": [
+        "python",
+        "tests/product.browser.py",
+        "http://127.0.0.1:8547/",
+        "docs/phase-6a-2a/captures/after"
+      ],
+      "exit_code": 0,
+      "seconds": 23.56,
+      "output": "Passed page navigation, direct URLs, refresh, history, focus, interruption, no writes, and desktop/mobile capture review.\n"
+    },
+    {
+      "suite": "upgrade",
+      "command": [
+        "python",
+        "tests/discovery-upgrade.browser.py",
+        "/tmp/ac6a2a-baseline"
+      ],
+      "exit_code": 0,
+      "seconds": 7.69,
+      "output": "Passed waiting-worker isolation, full shell upgrade, scoped offline reopening, filtering, queued rating edit and preserved archive bytes.\n"
+    },
+    {
+      "suite": "authorization",
+      "command": [
+        "python",
+        "tests/readiness.integration.py"
+      ],
+      "exit_code": 0,
+      "seconds": 12.09,
+      "output": "PASS: RPC/RLS ownership, profile spoofing, batch atomicity, receipts, direct access denial, anonymous/no-subject denial and forged JWT rejection.\nPASS: disposable full-database dump/restore preserves records, notes, receipt replay and permissions; a rewound client cursor is rejected.\n"
+    },
+    {
+      "suite": "workflows",
+      "command": [
+        "python",
+        "tests/workflows.browser.py",
+        "http://127.0.0.1:8547/",
+        "docs/phase-6a-2a/captures/after"
+      ],
+      "exit_code": 0,
+      "seconds": 28.71,
+      "output": "Passed logging/search/corrections 1280\nPassed logging/search/corrections 390\nPassed debounce/cache/failures/interruption/stale edits/mobile/axe\n"
+    },
+    {
+      "suite": "workflows-cloud",
+      "command": [
+        "python",
+        "tests/workflows-cloud.browser.py"
+      ],
+      "exit_code": 0,
+      "seconds": 27.88,
+      "output": "Passed isolated two-device status/notes/rating synchronization, backup indicator independence, offline queues and cross-account search isolation.\n"
+    }
+  ]
+}

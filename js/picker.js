@@ -10,7 +10,8 @@ const query = get('catalog-query'),
 let controller,
   timer,
   picked = null,
-  mode = 'manual';
+  mode = 'manual',
+  callbacks = {};
 function cancel() {
   clearTimeout(timer);
   controller?.abort();
@@ -65,6 +66,15 @@ function schedule() {
       const batch = document.createDocumentFragment();
       for (const item of hits) {
         const button = resultButton(item);
+        const existing = callbacks.findSaved?.(item);
+        if (existing) {
+          const tag = document.createElement('small');
+          tag.textContent =
+            existing.cinemaJournal?.status === 'planned'
+              ? 'In your watchlist · mark as watched or edit'
+              : 'Already watched · edit your entry';
+          button.querySelector('.match-info').append(tag);
+        }
         button.addEventListener('click', () => choose(item, button));
         batch.append(button);
       }
@@ -92,7 +102,11 @@ function schedule() {
   }, 300);
 }
 async function choose(item, button) {
-  const source = canMove() && button.querySelector('.artwork').getBoundingClientRect();
+  if (callbacks.findSaved?.(item)) {
+    callbacks.selected?.(item);
+    return;
+  }
+  const source = canMove() && button?.querySelector('.artwork')?.getBoundingClientRect();
   resetResults();
   controller = new AbortController();
   const signal = controller.signal;
@@ -144,6 +158,7 @@ async function choose(item, button) {
   }
   delete status.dataset.loading;
   get('save').disabled = false;
+  callbacks.selected?.(picked);
 }
 get('lookup-mode').addEventListener('click', () => {
   setMode('lookup');
@@ -172,14 +187,16 @@ get('add-type').addEventListener('change', (event) => {
   );
   setMode(mode);
 });
-export function startPicker(mediaType, isEdit) {
+export function startPicker(mediaType, isEdit, options = {}) {
+  callbacks = options;
   query.value = '';
   type.value = mediaType;
   get('add-options').hidden = isEdit;
   get('add-type').hidden = isEdit;
   get('lookup-mode').disabled = !configured;
   get('connection-note').hidden = configured;
-  setMode(!isEdit && configured ? 'lookup' : 'manual');
+  setMode(!isEdit && (configured || options.match) ? 'lookup' : 'manual');
+  if (!isEdit && options.match) choose(options.match);
 }
 export function focusPicker() {
   const field = mode === 'lookup' ? (get('picked').querySelector('button') ?? query) : get('title');

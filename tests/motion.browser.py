@@ -73,7 +73,7 @@ def exercise(browser, animation_mode):
     page.locator(".header-inner [data-add]").click()
     page.locator("#manual-mode").click()
     page.locator("#title").fill("Zulu, saved in alphabetical order")
-    page.locator("#rating").press("ArrowRight")
+    page.locator("#rating").fill("7.5")
     page.locator("#save").click()
     # Inspect the write before any reload or dependency on the exit transition.
     page.wait_for_function(

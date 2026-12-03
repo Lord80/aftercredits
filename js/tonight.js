@@ -2,7 +2,7 @@ import { artwork } from './views.js';
 import { planned } from './validation.js';
 import { showDialog, hideDialog, arrive, timing } from './motion.js';
 
-export function setupTonight(getEntries, viewTitle) {
+export function setupTonight(getEntries, viewTitle, watchTitle) {
   const get = (id) => document.getElementById(id);
   const dialog = get('tonight'),
     type = get('pick-type'),
@@ -56,6 +56,7 @@ export function setupTonight(getEntries, viewTitle) {
       : 'Save a title for later or try another selection.';
     get('pick-again').hidden = eligible.length < 2;
     get('pick-detail').hidden = !current;
+    get('pick-watched').hidden = !current;
     if (changed || !print.childElementCount) {
       print.replaceChildren();
       if (current) {
@@ -92,6 +93,13 @@ export function setupTonight(getEntries, viewTitle) {
   get('tonight-close').onclick = close;
   get('pick-again').onclick = () => draw(true);
   type.onchange = genre.onchange = () => draw(true);
+  get('pick-watched').onclick = async () => {
+    const id = current?.id;
+    if (await close()) {
+      const e = getEntries().find((e) => e.id === id);
+      if (e) watchTitle(e, trigger);
+    }
+  };
   get('pick-detail').onclick = async () => {
     const id = current?.id;
     if (await close()) {

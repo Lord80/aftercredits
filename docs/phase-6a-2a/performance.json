@@ -1,0 +1,132 @@
+{
+  "chromium": "156.0.8078.79",
+  "method": "Five alternating fresh-context runs per revision on localhost, 1152x760, reduced motion, no CPU/network throttling, identical 1000-title manual archive, explicit Gallery preference on both revisions. Poster stepping switches to Screening Room on both. Editor and lazy dialog measurements include forced layout. Poster step includes synchronous forced layout; search includes result rendering. Catalog is intercepted with identical fixtures. No production network timing is measured.",
+  "runs": {
+    "http://127.0.0.1:8548/": [
+      {
+        "ready_ms": 251.2,
+        "mounted": 24,
+        "editor_ms": 20.6,
+        "poster_step_ms": 4.8,
+        "search_ms": 29,
+        "insights_ms": 54.5,
+        "discover_ms": 90.6,
+        "discovery_requests": 1
+      },
+      {
+        "ready_ms": 140.2,
+        "mounted": 24,
+        "editor_ms": 20.7,
+        "poster_step_ms": 6,
+        "search_ms": 43.8,
+        "insights_ms": 56.4,
+        "discover_ms": 75,
+        "discovery_requests": 1
+      },
+      {
+        "ready_ms": 196.1,
+        "mounted": 24,
+        "editor_ms": 23.1,
+        "poster_step_ms": 4.8,
+        "search_ms": 25,
+        "insights_ms": 52.4,
+        "discover_ms": 78.9,
+        "discovery_requests": 1
+      },
+      {
+        "ready_ms": 252.7,
+        "mounted": 24,
+        "editor_ms": 24.3,
+        "poster_step_ms": 4.1,
+        "search_ms": 25.4,
+        "insights_ms": 56.2,
+        "discover_ms": 89.9,
+        "discovery_requests": 1
+      },
+      {
+        "ready_ms": 211.1,
+        "mounted": 24,
+        "editor_ms": 22.3,
+        "poster_step_ms": 6.5,
+        "search_ms": 20.6,
+        "insights_ms": 53.5,
+        "discover_ms": 103.3,
+        "discovery_requests": 1
+      }
+    ],
+    "http://127.0.0.1:8547/": [
+      {
+        "ready_ms": 185.5,
+        "mounted": 24,
+        "editor_ms": 30.3,
+        "poster_step_ms": 4.7,
+        "search_ms": 33.3,
+        "insights_ms": 60.5,
+        "discover_ms": 106.4,
+        "discovery_requests": 1
+      },
+      {
+        "ready_ms": 133.9,
+        "mounted": 24,
+        "editor_ms": 25.6,
+        "poster_step_ms": 6.6,
+        "search_ms": 43.3,
+        "insights_ms": 61.7,
+        "discover_ms": 74.4,
+        "discovery_requests": 1
+      },
+      {
+        "ready_ms": 162.9,
+        "mounted": 24,
+        "editor_ms": 25.3,
+        "poster_step_ms": 4.1,
+        "search_ms": 19.6,
+        "insights_ms": 53.4,
+        "discover_ms": 91.7,
+        "discovery_requests": 1
+      },
+      {
+        "ready_ms": 125.9,
+        "mounted": 24,
+        "editor_ms": 21.8,
+        "poster_step_ms": 4.9,
+        "search_ms": 23.8,
+        "insights_ms": 60,
+        "discover_ms": 87.3,
+        "discovery_requests": 1
+      },
+      {
+        "ready_ms": 130.9,
+        "mounted": 24,
+        "editor_ms": 27,
+        "poster_step_ms": 4.4,
+        "search_ms": 20.3,
+        "insights_ms": 47.5,
+        "discover_ms": 90.3,
+        "discovery_requests": 1
+      }
+    ]
+  },
+  "medians": {
+    "http://127.0.0.1:8548/": {
+      "ready_ms": 211.1,
+      "mounted": 24,
+      "editor_ms": 22.3,
+      "poster_step_ms": 4.8,
+      "search_ms": 25.4,
+      "insights_ms": 54.5,
+      "discover_ms": 89.9,
+      "discovery_requests": 1
+    },
+    "http://127.0.0.1:8547/": {
+      "ready_ms": 133.9,
+      "mounted": 24,
+      "editor_ms": 25.6,
+      "poster_step_ms": 4.7,
+      "search_ms": 23.8,
+      "insights_ms": 60,
+      "discover_ms": 90.3,
+      "discovery_requests": 1
+    }
+  }
+}

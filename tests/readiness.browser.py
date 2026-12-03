@@ -1,4 +1,3 @@
-
 """Phase 6A boundary checks. Isolated profiles and intercepted catalog only.
 
 Pass a local URL, optional capture directory and --baseline to reproduce the 5B defect.
@@ -60,6 +59,7 @@ def run(browser, width):
     if BASELINE:
         p.locator("#matches button").click()
         expect(p.locator("#save")).to_be_enabled()
+        p.locator("#rating").fill("8.5")
         p.locator("#save").click()
         expect(p.locator("#editor")).to_be_hidden()
         p.locator("#vault-open").click()
@@ -79,6 +79,7 @@ def run(browser, width):
     p.locator("#matches button").click()
     expect(p.locator("#catalog-status")).to_contain_text("Full details are unavailable")
     expect(p.locator("#save")).to_be_enabled()
+    p.locator("#rating").fill("8.5")
     p.locator("#save").click()
     expect(p.locator("#editor")).to_be_hidden()
     records = p.evaluate("k=>JSON.parse(localStorage.getItem(k)).entries", KEY)
@@ -100,6 +101,7 @@ def run(browser, width):
     expect(p.locator("#matches button")).to_contain_text(literal)
     assert p.locator('#matches img[src="x"]').count() == 0
     p.locator("#matches button").click()
+    p.locator("#rating").fill("8.5")
     p.locator("#save").click()
     expect(p.locator("#editor")).to_be_hidden()
     p.locator("#latest").click()

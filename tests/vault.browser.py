@@ -1,4 +1,3 @@
-
 """End-to-end Data Vault checks. Only disposable Chromium contexts and fixture files are used."""
 
 from page_navigation import dismiss
@@ -196,7 +195,9 @@ def check_portability(browser):
         "localStorage.setItem('aftercredits.vault.status.v1',JSON.stringify({changes:5, dismissedAt:0, exportedAt:null}))"
     )
     page.reload()
-    expect(page.locator("#vault-open")).to_have_accessible_name("Data & backup, backup reminder")
+    expect(page.locator("#vault-open")).to_have_accessible_name(
+        "Data & backup, an independent backup is available"
+    )
     enter(page)
     tab(page, "advanced")
     page.locator("#vault-dismiss").click()
@@ -224,6 +225,7 @@ def check_tabs(browser):
     owner.locator(".dock-add").click()
     owner.locator("#manual-mode").click()
     owner.locator("#title").fill("Saved in another tab")
+    owner.locator("#rating").fill("8.5")
     owner.locator("#save").click()
     owner.wait_for_function("navigator.locks.query().then(q=>q.pending.length===1)")
     importer.locator("#vault-apply").click()

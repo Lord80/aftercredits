@@ -1,3 +1,4 @@
+import { loggingFields, savedCatalog } from './logging.js';
 import { createRouter, parseRoute } from './router.js';
 import { owner, configured, reloadScope, session, sessionKey } from './cloud/scope.js';
 import { setupJournalLeaf } from './journal.js';
@@ -53,7 +54,12 @@ const formError = byId('form-error');
 let movies = [];
 let section = 'movie';
 let activePage = parseRoute(location.hash).page;
-let discoverPanel, insightsPanel, accountPanel, syncModule;
+let discoverPanel, insightsPanel, accountPanel, syncModule, searchPanel;
+let searchRequest = 0;
+let ratingChosen = false,
+  contextualLogging = false,
+  returnDetailId = null,
+  returnDetailFocus = 'edit-journal';
 let shelf = 'watched',
   index = indexCollection([]),
   watchedCount = { movie: 0, tv: 0 },
@@ -72,18 +78,22 @@ function switchShelf(next) {
     next === 'planned' ? '/watchlist' : next === 'favorites' ? '/library/favorites' : '/library'
   );
 }
-const showLeaf = setupJournalLeaf((id) => {
-  refresh();
-  const record = records.get(id)?.item;
-  if (record && byId('detail-dialog').open && subject === id) {
-    originalEntry = record;
-    presentDetails(byId('detail-dialog'), record);
-  }
-  return record;
-});
+const showLeaf = setupJournalLeaf(
+  (id) => {
+    refresh();
+    const record = records.get(id)?.item;
+    if (record && byId('detail-dialog').open && subject === id) {
+      originalEntry = record;
+      presentDetails(byId('detail-dialog'), record);
+    }
+    return record;
+  },
+  (action) => editDetail(action)
+);
 const drawPick = setupTonight(
   () => movies,
-  (e, button) => openPanel('details', e, button)
+  (e, button) => openPanel('details', e, button),
+  (e, button) => openPanel('watched', e, button, { preservePage: true })
 );
 let subject = null;
 let originalEntry;
@@ -152,8 +162,12 @@ let toastTimer;
 function updateVaultControl() {
   const due = reminderDue(backupStatus());
   const control = byId('vault-open');
-  control.toggleAttribute('data-due', due);
-  control.setAttribute('aria-label', due ? 'Data & backup, backup reminder' : 'Data & backup');
+  control.removeAttribute('data-due');
+  control.toggleAttribute('data-backup-note', !owner && due);
+  control.setAttribute(
+    'aria-label',
+    !owner && due ? 'Data & backup, an independent backup is available' : 'Data & backup'
+  );
 }
 byId('vault-open').onclick = () => openAccount('data', byId('vault-open'));
 function refresh(state = snapshot()) {
@@ -276,14 +290,19 @@ function render() {
 function highlightRating() {
   const value = rating.valueAsNumber;
   const score = byId('score');
-  const direction = Math.sign(value - Number(score.textContent));
+  const direction = ratingChosen ? Math.sign(value - Number(score.textContent)) : 0;
+  editor.toggleAttribute('data-unrated', !ratingChosen);
+  byId('rating-guidance').hidden = isLater() || ratingChosen;
   if (editor.open && direction) accentRating(score, direction, value >= 9);
   rating.closest('.meter').toggleAttribute('data-high', value >= 9);
-  score.textContent = value.toFixed(1);
+  score.textContent = ratingChosen ? value.toFixed(1) : '—';
   const meter = rating.closest('.meter');
   meter.style.setProperty('--sweep', (value - 1) * 30 + 'deg');
   meter.style.setProperty('--progress', ((value - 1) / 9) * 100 + '%');
-  rating.setAttribute('aria-valuetext', value + ' out of 10');
+  rating.setAttribute(
+    'aria-valuetext',
+    ratingChosen ? value + ' out of 10' : 'No personal rating selected'
+  );
   byId('increase').disabled = value >= 10;
   byId('decrease').disabled = value <= 1;
 }
@@ -307,11 +326,13 @@ window.addEventListener('resize', resizeEditor);
 window.visualViewport?.addEventListener('resize', resizeEditor);
 window.visualViewport?.addEventListener('scroll', resizeEditor);
 
-function openPanel(action, film, button) {
+function openPanel(action, film, button, context = {}) {
   if (accountPanel?.canLeaveAccount() === false) {
     feedback('Please wait for this save to finish.');
     return;
   }
+  returnDetailId = context.returnDetail ? film?.id : null;
+  returnDetailFocus = action === 'watched' ? 'mark-watched' : 'edit-journal';
   subject = film?.id ?? null;
   originalEntry = film;
   opener = button;
@@ -333,22 +354,74 @@ function openPanel(action, film, button) {
   }
   duplicateId = null;
   byId('open-duplicate').hidden = true;
-  const later = film ? planned(film) : journalReady() && shelf === 'planned';
+  contextualLogging = Boolean(context.preservePage || action === 'watched' || action === 'journal');
+  const later =
+    action === 'watched'
+      ? false
+      : context.status
+        ? context.status === 'planned'
+        : film
+          ? planned(film)
+          : journalReady() && shelf === 'planned';
   editor.querySelector(
     '[name="destination"][value="' + (later ? 'planned' : 'watched') + '"]'
   ).checked = true;
-  byId('watch-destination').hidden = !!film || !journalReady();
+  byId('watch-destination').hidden = !journalReady();
+  byId('status-consent').checked = false;
+  byId('notes-input').value = film?.cinemaJournal?.notes || '';
+  byId('viewed-input').value = film?.cinemaJournal?.watchedOn || '';
+  byId('log-journal').open =
+    action === 'journal' || Boolean(film?.cinemaJournal?.notes || film?.cinemaJournal?.watchedOn);
+  byId('log-journal').hidden = !journalReady();
+  byId('logging-existing').hidden = true;
+  for (const field of editor.querySelectorAll('[aria-invalid]'))
+    field.removeAttribute('aria-invalid');
   syncDestination();
-  byId('editor-heading').textContent = film ? 'Edit title' : 'Add a title';
+  byId('editor-heading').textContent =
+    action === 'watched' ? 'Log your viewing' : film ? 'Edit your entry' : 'Add a title';
   title.value = film?.title || '';
-  rating.value = film?.rating ?? 7;
+  ratingChosen = typeof film?.rating === 'number';
+  rating.value = film?.rating ?? 5;
   formError.textContent = '';
   title.removeAttribute('aria-invalid');
   highlightRating();
-  startPicker(film?.mediaType ?? section, Boolean(film));
+  startPicker(film?.mediaType ?? context.match?.mediaType ?? section, Boolean(film), {
+    match: context.match,
+    findSaved: (item) => savedCatalog(item, snapshot().items),
+    selected: adoptSavedSelection,
+  });
   fitEditor();
   showDialog(editor, button);
-  focusPicker();
+  if (action === 'watched') rating.focus({ preventScroll: true });
+  else if (action === 'journal') byId('notes-input').focus({ preventScroll: true });
+  else focusPicker();
+}
+
+function logCatalog(item, caller, status = 'watched') {
+  const entry = item.id
+    ? snapshot().items.find((e) => e.id === item.id)
+    : savedCatalog(item, snapshot().items);
+  if (item.id && !entry) {
+    feedback('This title is no longer in your archive.');
+    return;
+  }
+  openPanel(
+    entry && !planned(entry) ? 'edit' : status === 'watched' ? 'watched' : 'add',
+    entry,
+    caller,
+    { preservePage: true, status, match: entry ? undefined : item }
+  );
+}
+
+function adoptSavedSelection(item) {
+  const entry = savedCatalog(item, snapshot().items);
+  if (!entry) return;
+  const watchNow = !isLater() && planned(entry);
+  const caller = opener;
+  // The existing identity becomes the form subject; no catalog metadata replaces it.
+  openPanel(watchNow ? 'watched' : 'edit', entry, caller, { preservePage: contextualLogging });
+  byId('logging-existing').hidden = false;
+  byId('logging-existing').textContent = 'Already saved · editing your existing entry.';
 }
 
 function isLater() {
@@ -358,10 +431,24 @@ function syncDestination() {
   const later = isLater();
   editor.querySelector('.rating-bay').hidden = later;
   editor.querySelector('.future-ticket').hidden = !later;
+  byId('rating-guidance').hidden = later || ratingChosen;
+  byId('viewed-field').hidden = later;
+  byId('log-journal').querySelector('summary').firstChild.textContent = later
+    ? 'Personal notes '
+    : 'Viewing date & notes ';
+  const clearing = originalEntry && !planned(originalEntry) && later;
+  byId('status-warning').hidden = !clearing;
+  if (clearing)
+    byId('status-clear-copy').textContent =
+      'This clears your rating' +
+      (favorite(originalEntry) ? ', favorite selection' : '') +
+      (originalEntry.cinemaJournal?.watchedOn ? ', and viewing date' : '') +
+      '. Your title, artwork, date added and notes stay intact.';
+  if (!clearing) byId('status-consent').checked = false;
   byId('save').textContent = subject ? 'Save changes' : later ? 'Save to watchlist' : 'Save title';
 }
 byId('watch-destination').onchange = syncDestination;
-byId('detail-edit').onclick = async () => {
+async function editDetail(action = 'edit') {
   if (busy) return;
   busy = true;
   const id = subject,
@@ -369,11 +456,13 @@ byId('detail-edit').onclick = async () => {
   try {
     await closePanel(byId('detail-dialog'));
     const entry = snapshot().items.find((item) => item.id === id);
-    if (entry) openPanel('edit', entry, caller);
+    if (entry)
+      openPanel(action, entry, caller, { preservePage: true, returnDetail: action !== 'edit' });
   } finally {
     busy = false;
   }
-};
+}
+byId('detail-edit').onclick = () => editDetail();
 function clearDuplicate() {
   duplicateId = null;
   byId('open-duplicate').hidden = true;
@@ -425,10 +514,23 @@ async function dismiss(dialog) {
   if (busy) return;
   busy = true;
   try {
+    const id = dialog === editor && returnDetailId,
+      caller = opener,
+      focus = returnDetailFocus;
     await closePanel(dialog);
+    restoreDetail(id, caller, focus);
   } finally {
     busy = false;
   }
+}
+
+function restoreDetail(id, caller, focus = 'edit-journal') {
+  if (!id) return;
+  const entry = snapshot().items.find((e) => e.id === id);
+  if (!entry) return;
+  openPanel('details', entry, caller?.isConnected ? caller : byId('global-add'));
+  const control = byId(focus);
+  (control.hidden ? byId('edit-journal') : control).focus({ preventScroll: true });
 }
 
 function feedback(message) {
@@ -448,7 +550,9 @@ async function submit(event) {
   const action = deleting ? 'delete' : subject ? 'edit' : 'add';
   const submitButton = event.target.querySelector('[type="submit"]');
   const restingLabel = submitButton.textContent;
-  const later = isLater();
+  const later = isLater(),
+    detailReturn = returnDetailId,
+    detailCaller = opener;
   // A contended archive lock must not look like an unresponsive Save button.
   function pending(value) {
     if (value) event.target.setAttribute('aria-busy', 'true');
@@ -460,20 +564,31 @@ async function submit(event) {
   }
   try {
     const picked = deleting ? {} : selection();
+    const fields = deleting
+      ? {}
+      : loggingFields({
+          entry: originalEntry,
+          status: later ? 'planned' : 'watched',
+          rating: rating.valueAsNumber,
+          chosen: ratingChosen,
+          notes: byId('notes-input').value,
+          watchedOn: byId('viewed-input').value,
+          confirmed: byId('status-consent').checked,
+          enabled: journalReady(),
+        });
     pending(true);
     const savedId = await changeMovie({
       action,
       id: subject,
       originalEntry,
       ...picked,
-      rating: later ? null : rating.valueAsNumber,
-      ...(!deleting && !subject && later ? { journal: { status: 'planned' } } : {}),
+      ...fields,
     });
     await closePanel(dialog, () => {
       if (deleting) removeFrame(opener?.closest('[data-film]'));
       else {
-        section = picked.mediaType;
-        if (action === 'add') {
+        if (!contextualLogging) section = picked.mediaType;
+        if (action === 'add' && !contextualLogging) {
           shelf = later ? 'planned' : 'watched';
           rememberFrame(section, savedId);
           prefs.frames[section] = savedId;
@@ -484,7 +599,8 @@ async function submit(event) {
       refresh();
       if (action === 'edit') editedFrame(subject);
     });
-    if (action === 'add') {
+    restoreDetail(detailReturn, detailCaller);
+    if (action === 'add' && !contextualLogging) {
       busy = false;
       await router.navigate(later ? '/watchlist' : '/library');
     }
@@ -501,6 +617,13 @@ async function submit(event) {
       duplicateId = error.duplicateId;
       byId('open-duplicate').hidden = !duplicateId;
       formError.textContent = error.message;
+      if (error.field) {
+        const input = byId(error.field);
+        if (input?.closest('details')) input.closest('details').open = true;
+        input?.setAttribute('aria-invalid', 'true');
+        input?.focus();
+        return;
+      }
       const field = byId('catalog-panel').hidden
         ? title
         : (byId('picked').querySelector('button') ?? byId('catalog-query'));
@@ -579,14 +702,27 @@ for (const dialog of [editor, confirm, byId('detail-dialog')]) {
 }
 byId('movie-form').addEventListener('submit', submit);
 byId('delete-form').addEventListener('submit', submit);
-rating.addEventListener('input', highlightRating);
+function selectRating() {
+  ratingChosen = true;
+  if (rating.hasAttribute('aria-invalid')) formError.textContent = '';
+  rating.removeAttribute('aria-invalid');
+  highlightRating();
+}
+rating.addEventListener('pointerup', selectRating);
+rating.addEventListener('keydown', (e) => {
+  if (['Enter', ' '].includes(e.key)) {
+    e.preventDefault();
+    selectRating();
+  }
+});
+rating.addEventListener('input', selectRating);
 byId('increase').addEventListener('click', () => {
   rating.stepUp();
-  highlightRating();
+  selectRating();
 });
 byId('decrease').addEventListener('click', () => {
   rating.stepDown();
-  highlightRating();
+  selectRating();
 });
 title.addEventListener('input', () => {
   formError.textContent = '';
@@ -793,14 +929,20 @@ function updateSaveStatus() {
 }
 const router = createRouter({
   before() {
-    if (busy || accountPanel?.canLeaveAccount() === false) {
+    if (
+      busy ||
+      accountPanel?.canLeaveAccount() === false ||
+      searchPanel?.canLeaveSearch() === false
+    ) {
       feedback('Please wait for this save to finish.');
       return false;
     }
     return true;
   },
   leave() {
+    searchRequest++;
     if (['library', 'watchlist'].includes(activePage)) libraryPages.set(libraryPosition(), page);
+    searchPanel?.leaveSearch();
     discoverPanel?.leaveDiscover();
     insightsPanel?.leaveInsights();
     accountPanel?.leaveAccount();
@@ -840,6 +982,7 @@ const router = createRouter({
           entries: () => snapshot().items,
           changed: () => refresh(),
           view: (entry, caller) => openPanel('details', entry, caller),
+          log: logCatalog,
           navigate: (mode) => router.navigate('/discover' + (mode === 'explore' ? '/explore' : '')),
         },
         section,
@@ -896,10 +1039,20 @@ const router = createRouter({
   },
 });
 byId('collection-search').onclick = async () => {
-  if (!['library', 'watchlist'].includes(activePage)) await router.navigate('/library');
-  if (!['library', 'watchlist'].includes(activePage)) return;
-  query.focus();
-  query.scrollIntoView({ block: 'center', behavior: 'instant' });
+  if (busy || accountPanel?.canLeaveAccount() === false) return;
+  const request = ++searchRequest;
+  try {
+    searchPanel ??= await import('./search/panel.js');
+    if (request !== searchRequest) return;
+    await searchPanel.openSearch(byId('collection-search'), {
+      entries: () => movies,
+      changed: refresh,
+      view: (entry, caller) => openPanel('details', entry, caller),
+      log: logCatalog,
+    });
+  } catch (error) {
+    feedback(error.message);
+  }
 };
 await router.start();
 
