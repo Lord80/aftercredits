@@ -9,7 +9,12 @@ const sections = {
 export function parseRoute(hash = '') {
   const path = hash.replace(/^#/, '').replace(/\/$/, '') || '/library';
   const [page, section = '', ...extra] = path.slice(1).split('/');
-  if (!path.startsWith('/') || extra.length || !sections[page]?.includes(section))
+  if (
+  !path.startsWith('/') ||
+  extra.length ||
+  !Object.hasOwn(sections, page) ||
+  !sections[page].includes(section)
+)
     return { page: 'library', section: '', path: '/library', recovered: true };
   return { page, section, path: '/' + page + (section ? '/' + section : ''), recovered: false };
 }
