@@ -1,3 +1,4 @@
+import { viewingLabel, watching, positiveFact, releaseStatuses } from './validation.js';
 import { imageUrl } from './catalog.js';
 export const dateLabel = new Intl.DateTimeFormat(undefined, {
   year: 'numeric',
@@ -80,7 +81,13 @@ export function movieRow(movie) {
   const caption = el(
     'span',
     'poster-caption',
-    [year, movie.mediaType === 'tv' ? 'TV series' : 'Movie'].filter(Boolean).join(' · ')
+    [
+      year,
+      movie.mediaType === 'tv' ? 'TV series' : 'Movie',
+      watching(movie) ? 'Currently watching' : '',
+    ]
+      .filter(Boolean)
+      .join(' · ')
   );
   const label = el('div', 'print-label');
   label.append(title, caption);
@@ -218,11 +225,16 @@ export function presentDetails(dialog, entry, { prefix = 'detail', catalog = fal
     );
   if (typeof meta.originalLanguage === 'string' && /^[a-z]{2,3}$/i.test(meta.originalLanguage))
     fact('Original language', languageNames?.of(meta.originalLanguage) ?? meta.originalLanguage);
+  if (!series && positiveFact(meta.runtime)) fact('Runtime', meta.runtime + ' min');
+  if (series && positiveFact(meta.seasonCount)) fact('Seasons', String(meta.seasonCount));
+  if (series && positiveFact(meta.episodeCount)) fact('Episodes', String(meta.episodeCount));
+  if (series && releaseStatuses.includes(meta.releaseStatus))
+    fact('TMDB release status', meta.releaseStatus);
   facts.hidden = !facts.childElementCount;
   get('detail-score').textContent = entry.rating?.toFixed(1) ?? '';
   get('detail-score').closest('.detail-rating').hidden = entry.rating === null;
   get('detail-personal').querySelector('.field-label').textContent =
-    entry.rating === null ? 'Watch later' : 'Your rating';
+    entry.rating === null ? viewingLabel(entry) : 'Your rating';
   get('detail-personal').hidden = catalog;
   if (!catalog) {
     const edit = get('detail-edit');

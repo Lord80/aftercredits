@@ -1,8 +1,12 @@
+import { validatedItem } from './catalog.js';
+import { enableViewingLifecycle } from './lifecycle-config.js';
 import {
   cleanTitle,
   equal,
   validJournal,
-  planned,
+  unfinished,
+  watching,
+  lifecycleEntry,
   validType,
   validEntry,
   legacyEntry,
@@ -22,6 +26,9 @@ export function journalReady() {
     Boolean(globalThis.navigator?.locks) &&
     (!owner || accountStore?.journalReady())
   );
+}
+export function lifecycleReady() {
+  return enableViewingLifecycle && journalReady() && (!owner || accountStore?.lifecycleReady());
 }
 export const STORAGE_KEY = owner ? accountKey(owner) : 'aftercredits.collection.v2';
 export const LEGACY_KEY = 'aftercredits.collection.v1';
@@ -60,7 +67,7 @@ function read() {
       entries = old.map(legacyEntry);
     } else {
       const data = JSON.parse(raw);
-      if (![2, 3].includes(data?.version) || !Array.isArray(data.entries)) throw new Error();
+      if (![2, 3, 4].includes(data?.version) || !Array.isArray(data.entries)) throw new Error();
       guestVersion = data.version;
       entries = data.entries;
     }
@@ -86,7 +93,10 @@ export function persistEntries(next) {
     const hasJournal = next.some((e) => e.cinemaJournal);
     if (hasJournal && guestVersion < 3 && !journalReady())
       throw new Error('Upgrade the journal before saving these titles.');
-    const version = hasJournal ? 3 : guestVersion;
+    const hasLifecycle = next.some(lifecycleEntry);
+    if (hasLifecycle && guestVersion < 4 && !lifecycleReady())
+      throw new Error('Currently watching requires the upgraded archive.');
+    const version = Math.max(guestVersion, hasLifecycle ? 4 : hasJournal ? 3 : 2);
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ version, entries: next }));
     guestVersion = version;
   }
@@ -98,6 +108,8 @@ function write(next, changes = 0) {
     if (changes) noteChanges(changes);
     return;
   }
+  if (next.some(lifecycleEntry) && guestVersion < 4 && !lifecycleReady())
+    throw new Error('Currently watching requires the upgraded archive.');
   items = next;
   if (!memoryOnly) {
     try {
@@ -149,6 +161,7 @@ export function changeMovie({
   match,
   originalEntry,
   journal,
+  catalogUpdate,
 }) {
   return withLock(() => {
     read();
@@ -176,7 +189,22 @@ export function changeMovie({
       throw new Error('This title contains invalid text or is too long.');
 
     const type = existing?.mediaType ?? mediaType;
-    const tmdbId = existing ? existing.tmdbId : (match?.tmdbId ?? null);
+    let catalogPatch;
+    if (catalogUpdate) {
+      if (!existing || !originalEntry || !['refresh', 'replace'].includes(catalogUpdate.kind))
+        throw new Error('Reopen this entry before changing its catalog details.');
+      const checked = validatedItem(catalogUpdate.match, type);
+      if (catalogUpdate.kind === 'refresh' && checked.tmdbId !== existing.tmdbId)
+        throw new Error('A refresh cannot change the catalog identity.');
+      if (catalogUpdate.kind === 'replace' && catalogUpdate.confirmed !== true)
+        throw new Error('Confirm the selected catalog match before saving.');
+      catalogPatch = { tmdbId: checked.tmdbId, metadata: checked.metadata };
+    }
+    const tmdbId = catalogPatch
+      ? catalogPatch.tmdbId
+      : existing
+        ? existing.tmdbId
+        : (match?.tmdbId ?? null);
     if (
       !validType(type) ||
       (match && (match.mediaType !== type || !Number.isSafeInteger(tmdbId) || tmdbId < 1))
@@ -188,28 +216,36 @@ export function changeMovie({
     if (duplicate) {
       const error = new Error(
         'This title is already in your ' +
-          (planned(duplicate) ? 'watchlist.' : 'watched collection.')
+          (unfinished(duplicate) ? 'watchlist.' : 'watched collection.')
       );
       error.duplicateId = duplicate.id;
       throw error;
     }
-    const patch = { title: cleaned, rating: rating === undefined ? existing?.rating : rating };
+    const patch = {
+      ...catalogPatch,
+      title: cleaned,
+      rating: rating === undefined ? existing?.rating : rating,
+    };
     if (journal) {
+      if (journal.status === 'watching' && !watching(existing || {}) && !lifecycleReady())
+        throw new Error('Currently watching is waiting for the compatible archive upgrade.');
       patch.cinemaJournal = {
         version: 1,
         status: 'watched',
         ...existing?.cinemaJournal,
         ...journal,
       };
+      if (journal.status === 'watching') patch.cinemaJournal.version = 2;
       if (!patch.cinemaJournal.watchedOn) delete patch.cinemaJournal.watchedOn;
       if (!patch.cinemaJournal.notes) delete patch.cinemaJournal.notes;
     }
-    if (!validJournal({ ...existing, ...patch }))
+    if (!validJournal({ mediaType: type, ...existing, ...patch }))
       throw new Error(
         'Check the viewing date, note length and rating. Watched titles need a rating from 1 to 10 in half steps.'
       );
     if (existing) {
       const updated = { ...existing, ...patch };
+      if (catalogUpdate) requireEntries([updated]);
       if (!equal(existing, updated))
         write(
           items.map((entry) => (entry.id === id ? updated : entry)),

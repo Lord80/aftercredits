@@ -3,10 +3,11 @@ import { createRouter, parseRoute } from './router.js';
 import { owner, configured, reloadScope, session, sessionKey } from './cloud/scope.js';
 import { setupJournalLeaf } from './journal.js';
 import { setupTonight } from './tonight.js';
-import { planned, favorite } from './validation.js';
+import { planned, watching, unfinished, favorite } from './validation.js';
 import {
   changeMovie,
   journalReady,
+  lifecycleReady,
   snapshot,
   STORAGE_KEY,
   initialize,
@@ -60,6 +61,7 @@ let ratingChosen = false,
   contextualLogging = false,
   returnDetailId = null,
   returnDetailFocus = 'edit-journal';
+let watchlistMode = 'all';
 let shelf = 'watched',
   index = indexCollection([]),
   watchedCount = { movie: 0, tv: 0 },
@@ -67,10 +69,17 @@ let shelf = 'watched',
 const queries = () => (shelf === 'watched' ? prefs : prefs.shelves[shelf]);
 function groupShelf() {
   const include =
-    shelf === 'planned' ? planned : shelf === 'favorites' ? favorite : (e) => !planned(e);
+    shelf === 'planned' ? unfinished : shelf === 'favorites' ? favorite : (e) => !unfinished(e);
   for (const type of ['movie', 'tv']) {
-    groups[type] = index[type].filter((row) => include(row.entry));
-    groupEntries[type] = groups[type].map((row) => row.entry);
+    groups[type] = index[type].filter(
+      (row) =>
+        include(row.entry) &&
+        (shelf !== 'planned' ||
+          type !== 'tv' ||
+          watchlistMode === 'all' ||
+          row.entry.cinemaJournal?.status === watchlistMode)
+    );
+    groupEntries[type] = index[type].filter((row) => include(row.entry)).map((row) => row.entry);
   }
 }
 function switchShelf(next) {
@@ -88,12 +97,14 @@ const showLeaf = setupJournalLeaf(
     }
     return record;
   },
-  (action) => editDetail(action)
+  (action) => editDetail(action),
+  startWatching
 );
 const drawPick = setupTonight(
   () => movies,
   (e, button) => openPanel('details', e, button),
-  (e, button) => openPanel('watched', e, button, { preservePage: true })
+  (e, button) => openPanel('watched', e, button, { preservePage: true }),
+  startWatching
 );
 let subject = null;
 let originalEntry;
@@ -133,7 +144,7 @@ function drawPage() {
       selected,
       prefs.layout,
       page,
-      groups[section].length,
+      groupEntries[section].length,
       section,
       shelf,
       journalReady()
@@ -189,7 +200,7 @@ function refresh(state = snapshot()) {
   }
   byId('storage-note').textContent = state.notice;
   byId('storage-note').hidden = !state.notice;
-  const watched = movies.filter((e) => !planned(e));
+  const watched = movies.filter((e) => !unfinished(e));
   watchedCount.movie = watched.filter((e) => e.mediaType === 'movie').length;
   watchedCount.tv = watched.length - watchedCount.movie;
   statistic(byId('total'), watched.length, (n) => String(Math.round(n)).padStart(2, '0'));
@@ -228,7 +239,14 @@ function render() {
         ? 'The ones you chose to keep closest.'
         : 'The stories you keep coming back to.';
   byId('planned-count').textContent =
-    groups.movie.length + ' movies · ' + groups.tv.length + ' series waiting';
+    movies.filter((e) => unfinished(e) && e.mediaType === 'movie').length +
+    ' movies · ' +
+    movies.filter((e) => unfinished(e) && e.mediaType === 'tv').length +
+    ' series to finish';
+  byId('watchlist-states').hidden =
+    shelf !== 'planned' || section !== 'tv' || (!lifecycleReady() && !movies.some(watching));
+  for (const b of byId('watchlist-states').querySelectorAll('button'))
+    b.setAttribute('aria-pressed', String(b.dataset.watchState === watchlistMode));
   byId('planned-count').hidden = shelf !== 'planned';
   for (const btn of document.querySelectorAll('.shelf-tabs button'))
     btn.setAttribute('aria-pressed', String(btn.dataset.shelf === shelf));
@@ -355,17 +373,13 @@ function openPanel(action, film, button, context = {}) {
   duplicateId = null;
   byId('open-duplicate').hidden = true;
   contextualLogging = Boolean(context.preservePage || action === 'watched' || action === 'journal');
-  const later =
+  const destination =
     action === 'watched'
-      ? false
-      : context.status
-        ? context.status === 'planned'
-        : film
-          ? planned(film)
-          : journalReady() && shelf === 'planned';
-  editor.querySelector(
-    '[name="destination"][value="' + (later ? 'planned' : 'watched') + '"]'
-  ).checked = true;
+      ? 'watched'
+      : context.status ||
+        film?.cinemaJournal?.status ||
+        (film ? 'watched' : journalReady() && shelf === 'planned' ? 'planned' : 'watched');
+  editor.querySelector('[name="destination"][value="' + destination + '"]').checked = true;
   byId('watch-destination').hidden = !journalReady();
   byId('status-consent').checked = false;
   byId('notes-input').value = film?.cinemaJournal?.notes || '';
@@ -386,10 +400,12 @@ function openPanel(action, film, button, context = {}) {
   title.removeAttribute('aria-invalid');
   highlightRating();
   startPicker(film?.mediaType ?? context.match?.mediaType ?? section, Boolean(film), {
+    entry: film,
     match: context.match,
     findSaved: (item) => savedCatalog(item, snapshot().items),
     selected: adoptSavedSelection,
   });
+  updateDestinations();
   fitEditor();
   showDialog(editor, button);
   if (action === 'watched') rating.focus({ preventScroll: true });
@@ -406,7 +422,7 @@ function logCatalog(item, caller, status = 'watched') {
     return;
   }
   openPanel(
-    entry && !planned(entry) ? 'edit' : status === 'watched' ? 'watched' : 'add',
+    entry && !unfinished(entry) ? 'edit' : status === 'watched' ? 'watched' : 'add',
     entry,
     caller,
     { preservePage: true, status, match: entry ? undefined : item }
@@ -416,7 +432,7 @@ function logCatalog(item, caller, status = 'watched') {
 function adoptSavedSelection(item) {
   const entry = savedCatalog(item, snapshot().items);
   if (!entry) return;
-  const watchNow = !isLater() && planned(entry);
+  const watchNow = !isLater() && unfinished(entry);
   const caller = opener;
   // The existing identity becomes the form subject; no catalog metadata replaces it.
   openPanel(watchNow ? 'watched' : 'edit', entry, caller, { preservePage: contextualLogging });
@@ -424,8 +440,57 @@ function adoptSavedSelection(item) {
   byId('logging-existing').textContent = 'Already saved · editing your existing entry.';
 }
 
+function destination() {
+  return editor.querySelector('[name="destination"]:checked').value;
+}
+function updateDestinations() {
+  const type = byId('movie-form').elements['media-type'].value;
+  const allowed = type === 'tv' && (lifecycleReady() || watching(originalEntry || {}));
+  byId('watching-choice').hidden = !allowed;
+  if (!allowed && destination() === 'watching')
+    editor.querySelector('[name="destination"][value="planned"]').checked = true;
+  syncDestination();
+}
+byId('add-type').addEventListener('change', updateDestinations);
+byId('watchlist-states').onclick = (event) => {
+  const mode = event.target.closest('[data-watch-state]')?.dataset.watchState;
+  if (!mode) return;
+  watchlistMode = mode;
+  groupShelf();
+  page = 0;
+  render();
+};
+async function startWatching(entry, button) {
+  if (busy || !lifecycleReady()) return;
+  busy = true;
+  try {
+    const current = snapshot().items.find((e) => e.id === entry.id);
+    if (!current || !planned(current) || current.mediaType !== 'tv')
+      throw new Error('This title changed. Review its current status.');
+    await changeMovie({
+      id: current.id,
+      originalEntry: entry,
+      rating: null,
+      journal: { status: 'watching' },
+    });
+    refresh();
+    if (byId('detail-dialog').open && subject === entry.id) {
+      const next = snapshot().items.find((e) => e.id === entry.id);
+      originalEntry = next;
+      presentDetails(byId('detail-dialog'), next);
+      showLeaf(next);
+      byId('mark-watched').focus({ preventScroll: true });
+    } else if (button?.isConnected && !button.hidden) button.focus({ preventScroll: true });
+    feedback('Currently watching. Your journal stays with this series.');
+  } catch (error) {
+    feedback(error.message);
+  } finally {
+    busy = false;
+  }
+}
+
 function isLater() {
-  return editor.querySelector('[name="destination"]:checked').value === 'planned';
+  return destination() !== 'watched';
 }
 function syncDestination() {
   const later = isLater();
@@ -436,7 +501,13 @@ function syncDestination() {
   byId('log-journal').querySelector('summary').firstChild.textContent = later
     ? 'Personal notes '
     : 'Viewing date & notes ';
-  const clearing = originalEntry && !planned(originalEntry) && later;
+  editor.querySelector('.future-ticket strong').textContent =
+    destination() === 'watching' ? 'In progress.' : 'Admit one.';
+  editor.querySelector('.future-ticket span').textContent =
+    destination() === 'watching'
+      ? 'Rate this series when you finish'
+      : 'Saved for a future screening';
+  const clearing = originalEntry && !unfinished(originalEntry) && later;
   byId('status-warning').hidden = !clearing;
   if (clearing)
     byId('status-clear-copy').textContent =
@@ -568,7 +639,9 @@ async function submit(event) {
       ? {}
       : loggingFields({
           entry: originalEntry,
-          status: later ? 'planned' : 'watched',
+          status: destination(),
+          mediaType: picked.mediaType,
+          lifecycleEnabled: lifecycleReady(),
           rating: rating.valueAsNumber,
           chosen: ratingChosen,
           notes: byId('notes-input').value,
@@ -658,6 +731,8 @@ document.addEventListener('click', async (event) => {
   if (button.hasAttribute('data-add')) openPanel('add', null, button);
   if (button.hasAttribute('data-dismiss')) dismiss(button.closest('dialog'));
   if (button.hasAttribute('data-clear')) {
+    watchlistMode = 'all';
+    groupShelf();
     controls.clear();
   }
   if (button.id === 'return-latest' && latestFrame()) openPanel('details', latestFrame(), button);
@@ -667,6 +742,14 @@ document.addEventListener('click', async (event) => {
   if (button.dataset.action) {
     const film = movies.find((item) => item.id === button.closest('[data-film]').dataset.film);
     if (film) {
+      if (button.dataset.action === 'start') {
+        startWatching(film, button);
+        return;
+      }
+      if (button.dataset.action === 'watched') {
+        openPanel('watched', film, button, { preservePage: true });
+        return;
+      }
       if (button.dataset.action === 'favorite') {
         try {
           await changeMovie({
@@ -983,6 +1066,7 @@ const router = createRouter({
           changed: () => refresh(),
           view: (entry, caller) => openPanel('details', entry, caller),
           log: logCatalog,
+          start: startWatching,
           navigate: (mode) => router.navigate('/discover' + (mode === 'explore' ? '/explore' : '')),
         },
         section,
@@ -1049,6 +1133,7 @@ byId('collection-search').onclick = async () => {
       changed: refresh,
       view: (entry, caller) => openPanel('details', entry, caller),
       log: logCatalog,
+      start: startWatching,
     });
   } catch (error) {
     feedback(error.message);

@@ -1,8 +1,8 @@
 import { configured, details, imageUrl, validatedItem } from '../catalog.js';
 import { artwork, icon, presentDetails } from '../views.js';
-import { changeMovie, journalReady } from '../collection.js';
+import { changeMovie, journalReady, lifecycleReady } from '../collection.js';
 import { assertScope } from '../cloud/scope.js';
-import { planned } from '../validation.js';
+import { planned, unfinished } from '../validation.js';
 import { arrive, timing, showDialog, hideDialog } from '../motion.js';
 import { genres, languages, periods } from '../../worker/options.mjs';
 import { taste, rank, retrievalPlan, catalogKey } from './engine.js';
@@ -205,15 +205,23 @@ function saveButton(item) {
     pending = saving === catalogKey(item);
   const b = button(
     existing
-      ? planned(existing)
-        ? 'Mark as watched'
+      ? unfinished(existing)
+        ? planned(existing) && existing.mediaType === 'tv' && lifecycleReady()
+          ? 'Start watching'
+          : 'Mark as watched'
         : 'Already watched'
       : pending
         ? 'Saving…'
         : 'Watch later',
     () => {
       const current = saved(item);
-      return current ? (planned(current) ? logTitle(item) : viewSaved(current)) : save(item);
+      return current
+        ? planned(current) && current.mediaType === 'tv' && lifecycleReady()
+          ? options.start(current, b)
+          : unfinished(current)
+            ? logTitle(item)
+            : viewSaved(current)
+        : save(item);
     },
     'button primary discover-save'
   );
@@ -221,7 +229,7 @@ function saveButton(item) {
   b.setAttribute(
     'aria-label',
     existing
-      ? (planned(existing) ? 'Mark as watched: ' : 'View saved ') + existing.title
+      ? (unfinished(existing) ? 'Update viewing status: ' : 'View saved ') + existing.title
       : 'Save ' + item.metadata.title + ' to watchlist'
   );
   b.disabled = pending || (!existing && (!journalReady() || !!saving));

@@ -1,11 +1,11 @@
-import { changeMovie, journalReady } from './collection.js';
-import { planned, favorite } from './validation.js';
+import { changeMovie, journalReady, lifecycleReady } from './collection.js';
+import { planned, unfinished, favorite } from './validation.js';
 
 const byId = (id) => document.getElementById(id);
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'long', timeZone: 'UTC' });
 
 // The detail leaf reads personal information; all editing uses the shared logger.
-export function setupJournalLeaf(refresh, edit) {
+export function setupJournalLeaf(refresh, edit, start) {
   const heart = byId('detail-heart');
   let entry,
     saving = false;
@@ -21,14 +21,17 @@ export function setupJournalLeaf(refresh, edit) {
       : '';
     byId('leaf-notes').textContent = j.notes || '';
     byId('leaf-notes').hidden = !j.notes;
-    heart.hidden = planned(entry) || !writable;
+    heart.hidden = unfinished(entry) || !writable;
     heart.setAttribute('aria-pressed', String(favorite(entry)));
-    byId('mark-watched').hidden = !planned(entry) || !writable;
+    byId('mark-watched').hidden = !unfinished(entry) || !writable;
+    byId('start-watching').hidden =
+      entry.mediaType !== 'tv' || !planned(entry) || !lifecycleReady();
     byId('edit-journal').textContent =
       j.notes || j.watchedOn ? 'Edit journal entry' : 'Add a journal entry';
     byId('edit-journal').hidden = !writable;
     byId('leaf-message').textContent = '';
   }
+  byId('start-watching').onclick = (event) => !saving && start(entry, event.currentTarget);
   byId('mark-watched').onclick = () => !saving && edit('watched');
   byId('edit-journal').onclick = () => !saving && edit('journal');
   heart.onclick = async () => {

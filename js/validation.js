@@ -12,13 +12,24 @@ export const identity = (entry) =>
   (entry.tmdbId === null ? 'manual:' + titleKey(entry.title) : entry.tmdbId);
 
 export const planned = (e) => e.cinemaJournal?.status === 'planned';
-export const favorite = (e) => !planned(e) && e.cinemaJournal?.favorite === true;
+export const watching = (e) => e.cinemaJournal?.status === 'watching';
+export const unfinished = (e) => planned(e) || watching(e);
+export const watched = (e) => !unfinished(e);
+export const lifecycleEntry = (e) => e.cinemaJournal?.version === 2;
+export const viewingLabel = (e) =>
+  watching(e) ? 'Currently watching' : planned(e) ? 'Watch later' : 'Watched';
+export const favorite = (e) => watched(e) && e.cinemaJournal?.favorite === true;
 export const noteLimit = 12000;
 export function validJournal(entry) {
   if (!('cinemaJournal' in entry)) return validRating(entry.rating);
   const journal = entry.cinemaJournal;
-  if (!object(journal) || journal.version !== 1 || !['watched', 'planned'].includes(journal.status))
+  if (
+    !object(journal) ||
+    ![1, 2].includes(journal.version) ||
+    !['watched', 'planned', 'watching'].includes(journal.status)
+  )
     return false;
+  if (watching(entry) && (journal.version !== 2 || entry.mediaType !== 'tv')) return false;
   if (
     'notes' in journal &&
     (typeof journal.notes !== 'string' ||
@@ -28,7 +39,7 @@ export function validJournal(entry) {
     return false;
   if ('favorite' in journal && typeof journal.favorite !== 'boolean') return false;
   if ('watchedOn' in journal && !validDate(journal.watchedOn, true)) return false;
-  return planned(entry)
+  return unfinished(entry)
     ? entry.rating === null && !journal.favorite && !('watchedOn' in journal)
     : validRating(entry.rating);
 }
@@ -135,6 +146,24 @@ export function validateMetadata(meta) {
         'Invalid genre.'
       );
   }
+}
+
+// Transport facts are strict. Historical optional metadata remains readable;
+// presentation only shows positive, bounded counts and known release statuses.
+export const releaseStatuses = [
+  'Returning Series',
+  'Planned',
+  'In Production',
+  'Ended',
+  'Canceled',
+  'Pilot',
+];
+export const positiveFact = (v) => Number.isSafeInteger(v) && v > 0 && v <= 1000000;
+export function validateCatalogFacts(meta) {
+  for (const k of ['runtime', 'seasonCount', 'episodeCount'])
+    if (k in meta) check(positiveFact(meta[k]), 'Invalid catalog ' + k + '.');
+  if ('releaseStatus' in meta)
+    check(releaseStatuses.includes(meta.releaseStatus), 'Invalid series release status.');
 }
 
 export function inspectEntries(entries, legacy = false) {

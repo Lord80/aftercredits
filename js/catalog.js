@@ -1,4 +1,4 @@
-import { validateMetadata, validType } from './validation.js';
+import { validateCatalogFacts, validateMetadata, validType } from './validation.js';
 import { catalogOrigin } from './config.js';
 
 export const configured = Boolean(catalogOrigin);
@@ -72,9 +72,14 @@ export function validatedItem(item, type) {
     'genres',
     'posterPath',
     'backdropPath',
+    'runtime',
+    'seasonCount',
+    'episodeCount',
+    'releaseStatus',
   ])
     if (field in item.metadata) metadata[field] = item.metadata[field];
   validateMetadata(metadata);
+  validateCatalogFacts(metadata);
   const labels = [
     ...Object.values(metadata).filter((value) => typeof value === 'string'),
     ...(metadata.genres || []).map((g) => g.name || ''),

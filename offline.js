@@ -1,4 +1,5 @@
 // The module worker also updates when the public project configuration changes.
+import { enableViewingLifecycle } from './js/lifecycle-config.js';
 import { enableCinemaJournal } from './js/journal-config.js';
 import * as options from './js/account-config.js';
 import { projectUrl, publishableKey } from './js/cloud-config.js';
@@ -7,7 +8,7 @@ const scope = self.registration.scope;
 const cachePrefix = 'aftercredits-shell:' + scope + ':';
 const cacheName =
   cachePrefix +
-  '6a.2a-workflows.1:' +
+  '6a.2b-lifecycle.1:' +
   projectUrl +
   ':' +
   publishableKey +
@@ -18,7 +19,9 @@ const cacheName =
   ':' +
   options.recoveryEmailEnabled +
   ':' +
-  enableCinemaJournal;
+  enableCinemaJournal +
+  ':' +
+  enableViewingLifecycle;
 const paths = [
   './',
   './index.html',
@@ -51,6 +54,7 @@ const paths = [
     'account-config',
     'journal',
     'journal-config',
+    'lifecycle-config',
     'tonight',
     'download',
     'backup',

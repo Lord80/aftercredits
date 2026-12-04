@@ -223,6 +223,11 @@
                 <span>Avg. rating</span>
               </div>
             </div>
+            <div id="watchlist-states" role="group" aria-label="Series viewing status" hidden>
+              <button type="button" data-watch-state="all" aria-pressed="true">All series</button>
+              <button type="button" data-watch-state="watching">Watching</button>
+              <button type="button" data-watch-state="planned">Planned</button>
+            </div>
             <p id="planned-count" hidden></p>
           </div>
         </header>
@@ -742,6 +747,9 @@
                 watched</label
               >
               <label><input type="radio" name="destination" value="planned" />Watch later</label>
+              <label id="watching-choice" hidden
+                ><input type="radio" name="destination" value="watching" />Currently watching</label
+              >
             </fieldset>
             <div id="add-options">
               <div class="mode-switch" role="group" aria-label="Entry method">
@@ -784,6 +792,30 @@
               />
             </div>
             <p id="logging-existing" class="help" hidden></p>
+            <details id="catalog-management" hidden>
+              <summary>Catalog details</summary>
+              <div class="catalog-tools">
+                <button type="button" class="text-button" id="metadata-refresh">
+                  Refresh metadata
+                </button>
+                <button type="button" class="text-button" id="metadata-link">
+                  Correct catalog match
+                </button>
+              </div>
+              <p id="metadata-help" class="help">
+                Personal title, rating, notes and date added stay yours.
+              </p>
+            </details>
+            <div id="catalog-change" hidden>
+              <p id="catalog-before" class="help"></p>
+              <label id="catalog-consent-label"
+                ><input type="checkbox" id="catalog-consent" />Use this catalog match for this
+                entry. Keep my personal title and journal.</label
+              >
+              <button type="button" class="text-button" id="catalog-reset">
+                Cancel catalog change
+              </button>
+            </div>
             <div id="picked" hidden></div>
             <div id="matches" role="group" aria-label="Matching titles"></div>
           </div>
@@ -948,6 +980,9 @@
             <time id="viewed-date" hidden></time>
             <p id="leaf-notes" hidden></p>
             <div class="leaf-actions">
+              <button type="button" class="text-button" id="start-watching" hidden>
+                Start watching
+              </button>
               <button type="button" class="button primary" id="mark-watched" hidden>
                 Mark as watched
               </button>
@@ -996,6 +1031,7 @@
         </div>
       </div>
       <footer>
+        <button type="button" class="text-button" id="pick-start" hidden>Start watching</button>
         <button type="button" class="button secondary" id="pick-watched">Mark as watched</button>
         <button type="button" class="button primary" id="pick-again">Pick another</button
         ><button type="button" class="button secondary" id="pick-detail">View title</button>

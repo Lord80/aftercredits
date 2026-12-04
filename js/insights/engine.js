@@ -1,4 +1,4 @@
-import { requireEntries, planned, favorite, validDate } from '../validation.js';
+import { requireEntries, unfinished, watching, favorite, validDate } from '../validation.js';
 import { languageLabel } from '../discovery.js';
 
 const monthLabel = new Intl.DateTimeFormat('en', {
@@ -111,7 +111,7 @@ export function analyze(entries, period = 'all', media = 'all') {
   if (!['all', 'movie', 'tv'].includes(media)) throw new Error('Choose movies, TV series or both.');
   const bounds = periodBounds(period);
   const scoped = entries.filter((e) => media === 'all' || e.mediaType === media);
-  const allWatched = scoped.filter((e) => !planned(e));
+  const allWatched = scoped.filter((e) => !unfinished(e));
   const dated = allWatched.filter((e) => watchedDay(e));
   const selected = allWatched.filter(
     (e) => !bounds.from || (watchedDay(e) >= bounds.from && watchedDay(e) <= bounds.to)
@@ -145,7 +145,7 @@ export function analyze(entries, period = 'all', media = 'all') {
     selected.filter((e) => watchedDay(e)),
     (e) => [[watchedDay(e).slice(0, 7), periodLabel(watchedDay(e).slice(0, 7))]]
   ).sort((a, b) => compare(a.key, b.key));
-  const watchlist = scoped.filter(planned);
+  const watchlist = scoped.filter(unfinished);
   const favorites = selected
     .filter(favorite)
     .sort((a, b) => compare(a.title, b.title) || compare(a.id, b.id));
@@ -182,6 +182,7 @@ export function analyze(entries, period = 'all', media = 'all') {
     },
     watchlist: {
       total: watchlist.length,
+      watching: watchlist.filter(watching).length,
       movie: watchlist.filter((e) => e.mediaType === 'movie').length,
       tv: watchlist.filter((e) => e.mediaType === 'tv').length,
       genres: groups(watchlist, genreKeys).map(({ average, sum, ...g }) => g),

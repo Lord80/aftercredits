@@ -1,6 +1,6 @@
-import { journalReady, snapshot, persistEntries, withLock } from './collection.js';
+import { lifecycleReady, journalReady, snapshot, persistEntries, withLock } from './collection.js';
 import { backupText, readBackup } from './backup.js';
-import { requireEntries } from './validation.js';
+import { requireEntries, lifecycleEntry } from './validation.js';
 import { mergedEntries, planImport } from './import-plan.js';
 import { backupStatus, noteChanges, recordExport } from './vault-status.js';
 
@@ -150,6 +150,10 @@ export function applyImport(
       )
         throw new Error(
           'Importing journal data requires the upgraded archive. Your collection is intact.'
+        );
+      if (!lifecycleReady() && incoming.some(lifecycleEntry))
+        throw new Error(
+          'Importing Currently watching data requires the compatible archive upgrade. Your collection is intact.'
         );
       if (mode === 'restore' && recoveryDownloads.get(receipt) !== preview.base)
         throw new Error('Generate a recovery JSON of the current collection first.');

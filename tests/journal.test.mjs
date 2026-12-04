@@ -42,7 +42,7 @@ test('legacy watched and unrated planned records have distinct invariants', () =
     { ...later, cinemaJournal: { ...later.cinemaJournal, watchedOn: '2026-01-01' } },
     { ...watched, cinemaJournal: { ...watched.cinemaJournal, watchedOn: '2025-02-29' } },
     { ...watched, cinemaJournal: { ...watched.cinemaJournal, notes: 'a'.repeat(12001) } },
-    { ...watched, cinemaJournal: { ...watched.cinemaJournal, version: 2 } },
+    { ...watched, cinemaJournal: { ...watched.cinemaJournal, version: 3 } },
   ]) {
     assert.ok(!validEntry(invalid));
     assert.equal(inspectEntries([invalid]).invalid, 1);

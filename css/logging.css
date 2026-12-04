@@ -131,3 +131,98 @@
 #log-journal[open] summary::after {
   content: '−';
 }
+
+/* Catalog management is an optional part of the same atomic edit, never a second dialog. */
+#catalog-management {
+  color: #294552;
+  border-top: 1px solid #829ba75c;
+  margin-top: 14px;
+  padding-top: 8px;
+}
+#catalog-management summary {
+  cursor: pointer;
+  min-height: 44px;
+  align-content: center;
+  font-size: 13px;
+  font-weight: 600;
+}
+.catalog-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.catalog-tools .text-button,
+#catalog-reset {
+  min-height: 44px;
+}
+#catalog-change {
+  margin-block: 12px;
+  padding: 12px 15px;
+  border-inline-start: 2px solid #527867;
+  background: #eff6efb8;
+  border-radius: 2px 12px 12px 2px;
+  color: #294552;
+}
+#catalog-before {
+  overflow-wrap: anywhere;
+}
+#catalog-consent-label {
+  display: flex;
+  gap: 10px;
+  align-items: start;
+  font-size: 13px;
+  line-height: 1.5;
+  cursor: pointer;
+}
+#catalog-consent {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  margin-top: 2px;
+}
+#catalog-management :focus-visible,
+#catalog-change :focus-visible {
+  outline: 2px solid #355d6e;
+  outline-offset: 3px;
+}
+#watchlist-states {
+  display: flex;
+  flex-wrap: wrap;
+  width: fit-content;
+  gap: 3px;
+  padding: 3px;
+  margin-block: 10px;
+  background: #e7f2f0dc;
+  border: 1px solid #ffffffc2;
+  border-radius: 12px;
+}
+#watchlist-states button {
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 9px;
+  background: transparent;
+  font-size: 12px;
+  color: #294552;
+}
+#watchlist-states [aria-pressed='true'] {
+  background: #294e59;
+  color: #fffaf3;
+}
+.library-card .watch-action {
+  min-height: 44px;
+  margin: 0 14px 6px;
+  align-self: start;
+  color: #294e59;
+  text-align: left;
+}
+@media (max-width: 650px) {
+  #watch-destination {
+    flex-wrap: wrap;
+  }
+  #watch-destination label {
+    flex: 1 0 auto;
+  }
+  #catalog-management {
+    margin-top: 6px;
+  }
+}

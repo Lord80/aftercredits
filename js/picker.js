@@ -1,6 +1,7 @@
 import { configured, details, imageUrl, search } from './catalog.js';
 import { arrive, canMove, focusPrint, timing } from './motion.js';
-import { resultButton } from './views.js';
+import { viewingLabel } from './validation.js';
+import { artwork, resultButton } from './views.js';
 
 const get = (id) => document.getElementById(id);
 const query = get('catalog-query'),
@@ -11,7 +12,9 @@ let controller,
   timer,
   picked = null,
   mode = 'manual',
-  callbacks = {};
+  callbacks = {},
+  editing = null,
+  managing = null;
 function cancel() {
   clearTimeout(timer);
   controller?.abort();
@@ -19,6 +22,8 @@ function cancel() {
 function resetResults() {
   cancel();
   picked = null;
+  get('catalog-consent').checked = false;
+  get('catalog-consent-label').hidden = true;
   get('form-error').textContent = '';
   get('title').removeAttribute('aria-invalid');
   query.removeAttribute('aria-invalid');
@@ -38,9 +43,9 @@ function setMode(value) {
   const lookup = value === 'lookup';
   get('lookup-mode').setAttribute('aria-pressed', String(lookup));
   get('manual-mode').setAttribute('aria-pressed', String(!lookup));
-  get('manual-panel').hidden = lookup;
+  get('manual-panel').hidden = lookup && !editing;
   get('catalog-panel').hidden = !lookup;
-  get('title').required = !lookup;
+  get('title').required = Boolean(editing) || !lookup;
   if (get('editor').open)
     arrive(lookup ? get('catalog-panel') : get('manual-panel'), {
       translate: '0 5px',
@@ -70,9 +75,9 @@ function schedule() {
         if (existing) {
           const tag = document.createElement('small');
           tag.textContent =
-            existing.cinemaJournal?.status === 'planned'
-              ? 'In your watchlist · mark as watched or edit'
-              : 'Already watched · edit your entry';
+            existing.id === editing?.id
+              ? 'Current catalog match'
+              : viewingLabel(existing) + ' · already in your archive';
           button.querySelector('.match-info').append(tag);
         }
         button.addEventListener('click', () => choose(item, button));
@@ -102,7 +107,13 @@ function schedule() {
   }, 300);
 }
 async function choose(item, button) {
-  if (callbacks.findSaved?.(item)) {
+  const existing = callbacks.findSaved?.(item);
+  if (managing && existing && existing.id !== editing.id) {
+    get('form-error').textContent =
+      'That catalog title is already saved. Choose a different match; entries will not be merged.';
+    return;
+  }
+  if (!managing && existing) {
     callbacks.selected?.(item);
     return;
   }
@@ -116,9 +127,10 @@ async function choose(item, button) {
   const selected = resultButton(item, true);
   const change = document.createElement('span');
   change.className = 'change-match';
-  change.textContent = 'Change selection';
+  change.textContent = managing === 'refresh' ? 'Refresh preview' : 'Change selection';
   selected.querySelector('.match-info').append(change);
   selected.addEventListener('click', () => {
+    if (managing === 'refresh') return;
     schedule();
     query.focus();
   });
@@ -131,6 +143,32 @@ async function choose(item, button) {
     const full = await details(item, signal);
     if (signal.aborted) return;
     picked = full;
+    selected.querySelector('.match-info strong').textContent = full.metadata.title;
+    selected.querySelector('.match-info small').textContent =
+      (full.metadata.releaseDate?.slice(0, 4) || 'Year unavailable') +
+      ' · ' +
+      (full.mediaType === 'tv' ? 'TV series' : 'Movie');
+    if (full.metadata.posterPath !== item.metadata.posterPath)
+      selected
+        .querySelector('.artwork')
+        .replaceWith(
+          artwork(full.metadata.posterPath, 'w185', full.mediaType, full.metadata.title)
+        );
+    if (managing) {
+      get('catalog-consent-label').hidden = managing !== 'replace';
+      get('catalog-before').textContent =
+        managing === 'refresh'
+          ? 'Updated catalog details are ready. Save changes to apply them.'
+          : 'Replace ' +
+            (editing.tmdbId
+              ? 'TMDB ' + editing.tmdbId + ' · ' + (editing.metadata?.title || editing.title)
+              : 'this manual entry’s catalog details') +
+            ' with TMDB ' +
+            full.tmdbId +
+            ' · ' +
+            full.metadata.title +
+            '?';
+    }
     const backdrop = imageUrl(full.metadata.backdropPath, 'w780');
     if (backdrop) {
       const image = new Image();
@@ -153,12 +191,18 @@ async function choose(item, button) {
     status.textContent = 'Title selected.';
   } catch {
     if (signal.aborted) return;
-    picked = item;
-    status.textContent = 'Full details are unavailable. You can save this TMDB search result.';
+    if (managing) {
+      status.textContent =
+        'Catalog details could not be verified. Retry the catalog action or cancel it to edit personal information.';
+      status.dataset.error = 'true';
+    } else {
+      picked = item;
+      status.textContent = 'Full details are unavailable. You can save this TMDB search result.';
+    }
   }
   delete status.dataset.loading;
-  get('save').disabled = false;
-  callbacks.selected?.(picked);
+  get('save').disabled = !picked;
+  if (!managing) callbacks.selected?.(picked);
 }
 get('lookup-mode').addEventListener('click', () => {
   setMode('lookup');
@@ -189,6 +233,18 @@ get('add-type').addEventListener('change', (event) => {
 });
 export function startPicker(mediaType, isEdit, options = {}) {
   callbacks = options;
+  editing = options.entry || null;
+  managing = null;
+  get('catalog-management').hidden = !editing;
+  get('catalog-management').open = false;
+  get('catalog-change').hidden = true;
+  get('metadata-refresh').hidden = !editing?.tmdbId;
+  get('metadata-refresh').disabled = !configured;
+  get('metadata-link').disabled = !configured;
+  get('metadata-link').textContent = editing?.tmdbId ? 'Correct catalog match' : 'Link to TMDB';
+  get('metadata-help').textContent = configured
+    ? 'Your personal title, rating, notes and date added stay yours.'
+    : 'Catalog service is not configured. Your personal information is still editable.';
   query.value = '';
   type.value = mediaType;
   get('add-options').hidden = isEdit;
@@ -206,10 +262,53 @@ export function stopPicker() {
   cancel();
 }
 export function selection() {
-  if (mode === 'lookup' && !picked) throw new Error('Select a TMDB result first.');
+  if (mode === 'lookup' && !picked) throw new Error('Select a verified TMDB result first.');
+  if (managing === 'replace' && !get('catalog-consent').checked)
+    throw Object.assign(new Error('Confirm the new catalog match before saving.'), {
+      field: 'catalog-consent',
+    });
   return {
     mediaType: type.value,
-    match: picked,
-    title: picked?.metadata.title ?? get('title').value,
+    ...(managing
+      ? {
+          catalogUpdate: {
+            kind: managing,
+            match: picked,
+            confirmed: get('catalog-consent').checked,
+          },
+        }
+      : { match: picked }),
+    title: editing ? get('title').value : (picked?.metadata.title ?? get('title').value),
   };
 }
+
+function beginCatalog(kind) {
+  if (!editing || !configured) return;
+  managing = kind;
+  query.value = kind === 'replace' ? editing.metadata?.title || editing.title : '';
+  // Search only when the user asks for it; editing personal fields stays offline.
+  setMode('lookup');
+  get('catalog-change').hidden = false;
+  get('catalog-before').textContent =
+    'Review the exact title before saving. Your personal display title stays unchanged.';
+  if (kind === 'refresh')
+    choose({
+      mediaType: editing.mediaType,
+      tmdbId: editing.tmdbId,
+      metadata: editing.metadata || { title: editing.title },
+    });
+  else query.focus({ preventScroll: true });
+}
+get('metadata-refresh').onclick = () => beginCatalog('refresh');
+get('metadata-link').onclick = () => beginCatalog('replace');
+get('catalog-reset').onclick = () => {
+  managing = null;
+  setMode('manual');
+  get('catalog-change').hidden = true;
+  get('metadata-link').focus({ preventScroll: true });
+};
+
+get('catalog-consent').onchange = () => {
+  get('catalog-consent').removeAttribute('aria-invalid');
+  get('form-error').textContent = '';
+};

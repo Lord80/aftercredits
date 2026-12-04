@@ -379,8 +379,16 @@ function renderViewing() {
     'Current watchlist across the selected media. This snapshot is independent of the viewing period.'
   );
   next.append(
-    el('p', 'watchlist-total', report.watchlist.total + ' waiting'),
-    el('p', '', report.watchlist.movie + ' movies · ' + report.watchlist.tv + ' series'),
+    el('p', 'watchlist-total', report.watchlist.total + ' to finish'),
+    el(
+      'p',
+      '',
+      report.watchlist.movie +
+        ' movies · ' +
+        report.watchlist.tv +
+        ' series' +
+        (report.watchlist.watching ? ' · ' + report.watchlist.watching + ' currently watching' : '')
+    ),
     el(
       'p',
       'atlas-note',

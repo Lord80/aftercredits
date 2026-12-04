@@ -1,14 +1,21 @@
-import { inspectEntries, MAX_BYTES, requireEntries, validDate } from './validation.js';
+import {
+  inspectEntries,
+  MAX_BYTES,
+  requireEntries,
+  validDate,
+  lifecycleEntry,
+} from './validation.js';
 
 export function makeBackup(entries, exportedAt = new Date().toISOString()) {
   requireEntries(entries);
-  const journal = entries.some((e) => e.cinemaJournal);
+  const journal = entries.some((e) => e.cinemaJournal),
+    lifecycle = entries.some(lifecycleEntry);
   return {
     application: 'AFTERCREDITS',
-    backupVersion: journal ? 2 : 1,
+    backupVersion: lifecycle ? 3 : journal ? 2 : 1,
     exportedAt,
     entryCount: entries.length,
-    collection: { version: journal ? 3 : 2, entries },
+    collection: { version: lifecycle ? 4 : journal ? 3 : 2, entries },
   };
 }
 
@@ -37,7 +44,8 @@ export function readBackup(input) {
       data.application !== 'AFTERCREDITS' ||
       !(
         (data.backupVersion === 1 && data.collection?.version === 2) ||
-        (data.backupVersion === 2 && data.collection?.version === 3)
+        (data.backupVersion === 2 && data.collection?.version === 3) ||
+        (data.backupVersion === 3 && data.collection?.version === 4)
       )
     )
       throw new Error('Unsupported application or backup version.');
@@ -50,7 +58,7 @@ export function readBackup(input) {
       throw new Error('The export date or declared entry count is invalid.');
     return inspectEntries(data.collection.entries);
   }
-  if ([1, 2, 3].includes(data.version)) return inspectEntries(data.entries, data.version === 1);
+  if ([1, 2, 3, 4].includes(data.version)) return inspectEntries(data.entries, data.version === 1);
   throw new Error('Unsupported collection version.');
 }
 
