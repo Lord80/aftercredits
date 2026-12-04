@@ -1,10 +1,12 @@
+import { enableViewingLifecycle } from '../lifecycle-config.js';
 import { accountKey, owner, requireSession, prefix, session } from './scope.js';
 import { active, acknowledge, cacheAt, overlay, reconcile, withEntries } from './cache.js';
 import { rpc } from './auth.js';
 import { requireEntries } from '../validation.js';
 
 import { enableCinemaJournal } from '../journal-config.js';
-let checkedProtocol = 0;
+let checkedProtocol = 0,
+  checkedLifecycle = 0;
 const notify = () => window.dispatchEvent(new Event('cloud-state'));
 const foregroundInterval = 60000;
 let phase = '',
@@ -27,7 +29,7 @@ function store(id, c, refresh = true) {
   if (refresh && owner === id) window.dispatchEvent(new Event('cloud-collection'));
 }
 async function negotiateJournal(id, signal, required = false) {
-  if (cacheAt(accountKey(id)).version === 2) return;
+  if (cacheAt(accountKey(id)).version >= 2) return;
   if (!required && (!enableCinemaJournal || Date.now() - checkedProtocol < 300000)) return;
   let protocol;
   try {
@@ -42,8 +44,21 @@ async function negotiateJournal(id, signal, required = false) {
   }
   await lock(id, () => store(id, { ...cacheAt(accountKey(id)), version: 2 }));
 }
+async function negotiateLifecycle(id, signal, required = false) {
+  if (cacheAt(accountKey(id)).version === 3) return;
+  if (!required && (!enableViewingLifecycle || Date.now() - checkedLifecycle < 300000)) return;
+  let protocol;
+  try {
+    protocol = await rpc(id, 'ac_lifecycle_protocol', {}, signal);
+  } catch (error) {
+    if (error.status !== 404) throw error;
+  }
+  checkedLifecycle = Date.now();
+  if (protocol === 3) await lock(id, () => store(id, { ...cacheAt(accountKey(id)), version: 3 }));
+}
 export function archiveRpc(id, name, params, signal) {
-  return rpc(id, cacheAt(accountKey(id)).version === 2 ? name + '_v2' : name, params, signal);
+  const version = cacheAt(accountKey(id)).version;
+  return rpc(id, version >= 2 ? name + '_v' + version : name, params, signal);
 }
 async function pull(id, base, cursor, signal) {
   let after = cursor,
@@ -251,10 +266,12 @@ async function synchronize(freshness = 0) {
         failure = '';
         notify();
         await negotiateJournal(owner, controller.signal);
+        await negotiateLifecycle(owner, controller.signal);
         try {
           await cycle(owner, controller.signal);
         } catch (error) {
-          if (error.status !== 426 || cacheAt(accountKey(owner)).version === 2) throw error;
+          if (error.status !== 426 || cacheAt(accountKey(owner)).version === 3) throw error;
+          await negotiateLifecycle(owner, controller.signal, true);
           await negotiateJournal(owner, controller.signal, true);
           await cycle(owner, controller.signal);
         }

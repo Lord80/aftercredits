@@ -1,4 +1,3 @@
-
 """Real Supabase Auth, PostgREST and PostgreSQL; two disposable Chromium devices."""
 
 from page_navigation import library
@@ -52,7 +51,9 @@ GUEST_BYTES = json.dumps(dict(version=2, entries=[MOVIE, SERIES]), ensure_ascii=
 
 
 @contextmanager
-def site(registration=False, captcha="", recovery=True, journal=False):
+def site(
+    registration=False, captcha="", recovery=True, journal=False, lifecycle=False, catalog=None
+):
     class Pages(SimpleHTTPRequestHandler):
         def log_message(self, *args):
             pass
@@ -62,6 +63,21 @@ def site(registration=False, captcha="", recovery=True, journal=False):
                 self.send_error(404)
                 return
             self.path = self.path[len("/aftercredits") :]
+            if self.path == "/js/config.js" and catalog:
+                data = ("export const catalogOrigin=" + json.dumps(catalog) + ";").encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "text/javascript")
+                self.end_headers()
+                self.wfile.write(data)
+                return
+            if self.path == "/js/lifecycle-config.js":
+                self.send_response(200)
+                self.send_header("Content-Type", "text/javascript")
+                self.end_headers()
+                self.wfile.write(
+                    ("export const enableViewingLifecycle=" + json.dumps(lifecycle) + ";").encode()
+                )
+                return
             if self.path == "/js/journal-config.js":
                 self.send_response(200)
                 self.send_header("Content-Type", "text/javascript")

@@ -33,6 +33,30 @@ export function mapTitle(raw, mediaType) {
         .map((g) => ({ id: g.id, name: text(g.name) })),
       posterPath: imagePath(raw.poster_path),
       backdropPath: imagePath(raw.backdrop_path),
+      ...(mediaType === 'movie' &&
+      Number.isSafeInteger(raw.runtime) &&
+      raw.runtime > 0 &&
+      raw.runtime <= 1000000
+        ? { runtime: raw.runtime }
+        : {}),
+      ...(mediaType === 'tv' &&
+      Number.isSafeInteger(raw.number_of_seasons) &&
+      raw.number_of_seasons > 0 &&
+      raw.number_of_seasons <= 1000000
+        ? { seasonCount: raw.number_of_seasons }
+        : {}),
+      ...(mediaType === 'tv' &&
+      Number.isSafeInteger(raw.number_of_episodes) &&
+      raw.number_of_episodes > 0 &&
+      raw.number_of_episodes <= 1000000
+        ? { episodeCount: raw.number_of_episodes }
+        : {}),
+      ...(mediaType === 'tv' &&
+      ['Returning Series', 'Planned', 'In Production', 'Ended', 'Canceled', 'Pilot'].includes(
+        raw.status
+      )
+        ? { releaseStatus: raw.status }
+        : {}),
     },
   };
 }

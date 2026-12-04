@@ -1,4 +1,4 @@
-import { equal } from '../validation.js';
+import { equal, viewingLabel } from '../validation.js';
 
 export async function reviewChanges({ page, el, action, body }, cloud, returnToSection, backLabel) {
   const p = cloud.conflictPreview();
@@ -27,10 +27,24 @@ export async function reviewChanges({ page, el, action, body }, cloud, returnToS
       column.append(el('dt', source));
       if (!entries.length) column.append(el('dd', 'Deleted'));
       for (const entry of entries) {
-        const rating = entry.rating === null ? 'Watch later' : entry.rating.toFixed(1) + ' / 10';
+        const rating =
+          entry.rating === null ? viewingLabel(entry) : entry.rating.toFixed(1) + ' / 10';
         column.append(el('dd', entry.title === title ? rating : entry.title + ' · ' + rating));
       }
       comparison.append(column);
+    }
+    if (group.local[0]?.tmdbId !== group.remote[0]?.tmdbId) {
+      for (const [i, entries] of [group.local, group.remote].entries()) {
+        for (const entry of entries)
+          comparison.children[i].append(
+            el(
+              'dd',
+              entry.tmdbId
+                ? 'TMDB ' + entry.tmdbId + ' · ' + (entry.metadata?.title || entry.title)
+                : 'Manual entry'
+            )
+          );
+      }
     }
     const detail = el('details');
     detail.append(el('summary', 'Compare all saved fields'));

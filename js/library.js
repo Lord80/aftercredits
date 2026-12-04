@@ -1,3 +1,5 @@
+import { planned, watching, viewingLabel } from './validation.js';
+import { lifecycleReady } from './collection.js';
 import { actionButton, artwork, dateLabel, emptyState, icon, movieRow } from './views.js';
 import { languageLabel } from './discovery.js';
 import { positions, reveal } from './motion.js';
@@ -40,8 +42,9 @@ function libraryCard(entry, layout) {
   const caption = element(
     'span',
     'library-caption',
-    [...(grid ? [year] : []), genre, language].filter(Boolean).join(' · ') ||
-      (entry.tmdbId === null ? 'Manual entry' : 'Catalog entry')
+    [...(grid ? [year] : []), watching(entry) ? 'Currently watching' : '', genre, language]
+      .filter(Boolean)
+      .join(' · ') || (entry.tmdbId === null ? 'Manual entry' : 'Catalog entry')
   );
   if (!grid && year) caption.prepend(element('span', 'ledger-mobile-year', year + ' · '));
   const label = element('div', 'library-label');
@@ -54,7 +57,7 @@ function libraryCard(entry, layout) {
       entry.rating.toFixed(1)
     );
   open.append(poster, label);
-  if (entry.rating === null) rating.textContent = 'Watch later';
+  if (entry.rating === null) rating.textContent = viewingLabel(entry);
   if (grid) {
     if (entry.rating !== null) poster.append(rating);
   } else open.append(element('span', 'ledger-year', year || '—'), rating);
@@ -150,9 +153,25 @@ export function createLibrary(results, onPage) {
       cards = entries.slice(page * size, (page + 1) * size).map((entry) => {
         const old = mounted.get(entry.id);
         const record =
-          old?.entry === entry && old.journal === journal
+          old?.entry === entry && old.journal === journal && old.lifecycle === lifecycleReady()
             ? old
-            : { entry, journal, node: screening ? movieRow(entry) : libraryCard(entry, layout) };
+            : {
+                entry,
+                journal,
+                lifecycle: lifecycleReady(),
+                node: screening ? movieRow(entry) : libraryCard(entry, layout),
+              };
+        if (old !== record && journal && entry.rating === null && layout === 'gallery') {
+          const start = lifecycleReady() && planned(entry) && entry.mediaType === 'tv';
+          const action = element(
+            'button',
+            'text-button watch-action',
+            start ? 'Start watching' : 'Mark as watched'
+          );
+          action.type = 'button';
+          action.dataset.action = start ? 'start' : 'watched';
+          record.node.append(action);
+        }
         if (old !== record && journal && entry.rating !== null && layout !== 'compact') {
           const heart = element('button', 'journal-heart card-heart');
           heart.type = 'button';

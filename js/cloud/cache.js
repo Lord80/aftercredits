@@ -1,4 +1,4 @@
-import { equal, identity, requireEntries } from '../validation.js';
+import { equal, identity, requireEntries, lifecycleEntry } from '../validation.js';
 
 export const blank = () => ({
   version: 1,
@@ -44,8 +44,12 @@ function validSnapshot(value) {
 export function validateCache(c) {
   if (
     !validSnapshot(c) ||
-    ![1, 2].includes(c.version) ||
+    ![1, 2, 3].includes(c.version) ||
     !validateRows(c.pending) ||
+    (c.version < 3 &&
+      [c.rows, c.pending, c.flight?.changes || [], c.incoming?.rows || []].some((rows) =>
+        rows.some((row) => row?.entry && lifecycleEntry(row.entry))
+      )) ||
     !Array.isArray(c.order) ||
     !c.order.every(validId) ||
     new Set(c.order).size !== c.order.length ||

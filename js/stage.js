@@ -1,3 +1,4 @@
+import { watching } from './validation.js';
 import { arrive, canMove, play, stageCaptions, stopMotion, timing } from './motion.js';
 import { artwork, icon } from './views.js';
 
@@ -159,7 +160,13 @@ function paint(move = false, direction = 1, follow = false, chosen = false) {
       head.textContent = active.title;
       const meta = active.metadata;
       byId('stage-kicker').textContent = [
-        shelf === 'planned' ? 'Next screening' : shelf === 'favorites' ? 'Hall of Fame' : '',
+        shelf === 'planned'
+          ? watching(active)
+            ? 'Currently watching'
+            : 'Next screening'
+          : shelf === 'favorites'
+            ? 'Hall of Fame'
+            : '',
         section === 'tv' ? 'TV Series' : 'Movie',
         typeof meta?.releaseDate === 'string' ? meta.releaseDate.slice(0, 4) : '',
         typeof meta?.genres?.[0]?.name === 'string' ? meta.genres[0].name : '',

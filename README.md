@@ -24,6 +24,8 @@ Phase 4B adds **Watchlist**, **Hall of Fame**, private notes, viewing dates and 
 
 The [Phase 5B perfection pass](docs/phase-5b/) refines direct title editing, journal forms, filter disclosure, touch controls and save feedback, with before-and-after captures and comparable browser measurements.
 
+Phase 6A.2B adds **Currently watching** for series and safe catalog refresh/link/correction in the shared editor. Watching writes stay disabled until migration 003 and the reviewed activation sequence are complete. [Lifecycle, compatibility and manual deployment](docs/phase-6a-2b/)
+
 ## What works
 
 | Capability | Availability |
@@ -48,7 +50,7 @@ No frontend build or dependency installation is needed. For a development previe
 ## Connect live TMDB search from a browser
 
 1. Sign in to TMDB and register for API access in **Account Settings → API**. Copy your **API Read Access Token** for Bearer authentication. Review the API terms for your intended use. [TMDB API settings](https://www.themoviedb.org/settings/api)
-2. Create a Worker such as `aftercredits-catalog`, then follow the [current Worker deployment sequence](docs/phase-5a/README.md#exact-manual-deployment) to publish its modules and rate-limit binding together. For the browser editor, that guide provides a bundled module; `worker/index.mjs` now imports other source modules and cannot be pasted alone.
+2. Create a Worker such as `aftercredits-catalog`, then follow the [current Worker deployment sequence](docs/phase-6a-2b/README.md#exact-manual-deployment) to publish its modules and rate-limit binding together. For the browser editor, that guide provides a bundled module; `worker/index.mjs` now imports other source modules and cannot be pasted alone.
 3. In the Worker’s **Settings → Variables and Secrets**, add **TMDB_READ_TOKEN** as a **Secret** with the TMDB read token. Add **ALLOWED_ORIGINS** as a text variable containing the frontend origin, e.g. `https://lord80.github.io`. Use a comma-separated list for additional origins. Include the scheme and any port. Omit repository paths and trailing slashes. Save and deploy the bindings. For a CLI deployment, the same Worker entry point and production origin are declared in [worker/wrangler.toml](worker/wrangler.toml).
 4. Copy the deployed Worker’s public HTTPS **origin**. In GitHub, edit [js/config.js](js/config.js) and set `catalogOrigin` to that origin. For example, if your Worker address ends in `.workers.dev`, paste that complete HTTPS origin between the quotes. This field contains only a public address. The TMDB credential belongs exclusively in the Worker Secret.
 5. Commit the public URL through your usual review flow. After Pages redeploys, open **Add a title → Search TMDB**. Verify a known movie and a TV series, confirm the year and poster, save one, and reload. The Worker’s bare URL expects a catalog route and an allowed browser origin.

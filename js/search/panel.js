@@ -1,8 +1,8 @@
 import { localMatches, savedCatalog, catalogCache } from './engine.js';
 import { configured, search, details } from '../catalog.js';
-import { changeMovie, journalReady } from '../collection.js';
+import { changeMovie, journalReady, lifecycleReady } from '../collection.js';
 import { assertScope } from '../cloud/scope.js';
-import { planned, favorite } from '../validation.js';
+import { planned, unfinished, viewingLabel, favorite } from '../validation.js';
 import { artwork, icon } from '../views.js';
 import { showDialog, hideDialog } from '../motion.js';
 const el = (tag, cls, text) => {
@@ -81,15 +81,30 @@ function row(item, external = false) {
     item.metadata?.releaseDate?.slice(0, 4),
   ];
   if (existing)
-    facts.push(planned(existing) ? 'Watchlist' : 'Watched · ' + existing.rating.toFixed(1) + '/10');
+    facts.push(
+      unfinished(existing)
+        ? viewingLabel(existing)
+        : 'Watched · ' + existing.rating.toFixed(1) + '/10'
+    );
   if (existing && favorite(existing)) facts.push('Favorite');
   copy.append(heading, el('p', '', facts.filter(Boolean).join(' · ')));
   if (item.metadata?.originalTitle && item.metadata.originalTitle !== title)
     copy.append(el('small', '', item.metadata.originalTitle));
   const actions = el('div', 'search-actions');
   if (existing) {
+    if (planned(existing) && existing.mediaType === 'tv' && lifecycleReady())
+      actions.append(
+        button('Start watching', async (event) => {
+          await options.start(existing, event.currentTarget);
+          render();
+        })
+      );
     actions.append(button('View title', () => handoff(existing, 'view')));
-    if (planned(existing) && journalReady())
+    if (
+      unfinished(existing) &&
+      journalReady() &&
+      !(planned(existing) && existing.mediaType === 'tv' && lifecycleReady())
+    )
       actions.append(button('Mark as watched', () => handoff(existing, 'watched')));
   } else {
     const save = button('Watch later', () => saveLater(item));

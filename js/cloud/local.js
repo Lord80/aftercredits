@@ -1,3 +1,4 @@
+import { lifecycleEntry } from '../validation.js';
 import { accountKey, owner, assertScope } from './scope.js';
 
 import { cacheAt, withEntries, working } from './cache.js';
@@ -8,7 +9,14 @@ function currentAccount() {
 }
 export function journalReady() {
   try {
-    return currentAccount().version === 2;
+    return currentAccount().version >= 2;
+  } catch {
+    return false;
+  }
+}
+export function lifecycleReady() {
+  try {
+    return currentAccount().version === 3;
   } catch {
     return false;
   }
@@ -20,6 +28,8 @@ export function saveAccountEntries(entries) {
   const before = currentAccount();
   if (before.version === 1 && entries.some((e) => e.cinemaJournal))
     throw new Error('Upgrade the private archive before saving journal entries.');
+  if (before.version < 3 && entries.some(lifecycleEntry))
+    throw new Error('Upgrade the archive before saving Currently watching.');
   const c = withEntries(before, entries);
   try {
     localStorage.setItem(accountKey(owner), JSON.stringify(c));

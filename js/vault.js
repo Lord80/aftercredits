@@ -1,6 +1,6 @@
 import { owner } from './cloud/scope.js';
 import { snapshot, STORAGE_KEY, LEGACY_KEY, withLock } from './collection.js';
-import { MAX_BYTES } from './validation.js';
+import { MAX_BYTES, viewingLabel } from './validation.js';
 import { download } from './download.js';
 import { csvText, readBackup } from './backup.js';
 import {
@@ -168,7 +168,7 @@ function compareRow(row) {
   const describe = (e) =>
     e.title +
     ' · ' +
-    (e.rating === null ? 'Watch later' : e.rating + '/10') +
+    (e.rating === null ? viewingLabel(e) : e.rating + '/10') +
     ' · added ' +
     e.added;
   box.append(
