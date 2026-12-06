@@ -957,6 +957,57 @@ dialog h2 {
   margin-top: 4px;
   color: var(--accent-dark);
 }
+/* Only compact a projection that does not fit at its original size. Keep the
+   same two-column composition and leave the scroller available at every tier. */
+@media (min-width: 651px) {
+  #detail-dialog[data-fit] {
+    --detail-space: clamp(8px, 1.4dvh, 16px);
+    --detail-pad: clamp(22px, 3dvh, 46px);
+    --detail-heading: clamp(39px, 5.3vw, 77px);
+  }
+  #detail-dialog[data-fit] .detail-scroll {
+    padding-block: clamp(64px, 8dvh, 86px) clamp(24px, 4dvh, 58px);
+  }
+  #detail-dialog[data-fit] #detail-poster {
+    max-width: calc((100dvh - 100px) / 1.5);
+  }
+  #detail-dialog[data-fit] .detail-sheet {
+    padding: var(--detail-pad);
+  }
+  #detail-dialog[data-fit] #detail-title {
+    font-size: var(--detail-heading);
+  }
+  #detail-dialog[data-fit] #detail-description {
+    margin-block: var(--detail-space);
+    line-height: 1.5;
+  }
+  #detail-dialog[data-fit] #detail-facts {
+    gap: 8px 18px;
+    padding-top: var(--detail-space);
+  }
+  #detail-dialog[data-fit] #detail-facts dd {
+    line-height: 1.4;
+  }
+  #detail-dialog[data-fit] :is(#detail-personal, #journal-leaf) {
+    margin-top: var(--detail-space);
+    padding-top: var(--detail-space);
+  }
+  #detail-dialog[data-fit] .leaf-actions {
+    margin-top: 6px;
+  }
+  #detail-dialog[data-fit='dense'] {
+    --detail-space: 8px;
+    --detail-pad: 20px;
+    --detail-heading: clamp(36px, 6dvh, 60px);
+  }
+  #detail-dialog[data-fit='dense'] .detail-scroll {
+    padding-block: 64px 20px;
+  }
+  #detail-dialog[data-fit='dense'] #detail-description {
+    font-size: 15px;
+    line-height: 1.45;
+  }
+}
 #editor {
   width: min(920px, calc(100% - 36px));
   margin: auto;
