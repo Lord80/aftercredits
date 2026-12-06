@@ -326,50 +326,11 @@ export function focusPrint(poster, source) {
       { duration: timing.travel }
     );
 }
-let detailResize, detailFitFrame;
-function fitDetails(dialog) {
-  delete dialog.dataset.fit;
-  if (window.innerWidth <= 650) return;
-  const scroll = dialog.querySelector('.detail-scroll');
-  const poster = dialog.querySelector('#detail-poster');
-  const sheet = dialog.querySelector('.detail-sheet');
-  for (const tier of ['', 'compact', 'dense']) {
-    if (tier) dialog.dataset.fit = tier;
-    const style = getComputedStyle(scroll);
-    // Layout dimensions exclude the entrance animation's transforms.
-    const height =
-      Math.max(poster.offsetHeight, sheet.offsetHeight) +
-      parseFloat(style.paddingTop) +
-      parseFloat(style.paddingBottom);
-    if (height <= scroll.clientHeight + 1) break;
-  }
-}
-function observeDetailSize(dialog) {
-  fitDetails(dialog);
-  if (!('ResizeObserver' in window)) return;
-  if (!detailResize) {
-    detailResize = new ResizeObserver(() => {
-      cancelAnimationFrame(detailFitFrame);
-      detailFitFrame = requestAnimationFrame(() => {
-        if (dialog.open) fitDetails(dialog);
-      });
-    });
-    dialog.addEventListener('close', () => {
-      detailResize.disconnect();
-      cancelAnimationFrame(detailFitFrame);
-    });
-  }
-  detailResize.observe(dialog.querySelector('.detail-scroll'));
-  detailResize.observe(dialog.querySelector('.detail-sheet'));
-}
 export function showDialog(dialog, opener, id) {
   const detail = dialog.id === 'detail-dialog';
   const source = canMove() && (detail ? originBox(opener, id) : visibleBox(opener));
   dialog.showModal();
-  if (detail) {
-    observeDetailSize(dialog);
-    dialog.querySelector('.detail-scroll').scrollTop = 0;
-  }
+  if (detail) dialog.querySelector('.detail-scroll').scrollTop = 0;
   if (!canMove()) return;
   const q = (s) => dialog.querySelector(s);
   if (detail) {
