@@ -219,7 +219,7 @@ function render() {
   if (!['library', 'watchlist'].includes(activePage)) return;
   document.body.dataset.shelf = shelf;
   byId('journal-shelves').hidden = !journalReady() && !movies.some((e) => e.cinemaJournal);
-  byId('tonight-open').hidden = shelf !== 'planned';
+  byId('tonight-open').hidden = shelf !== 'planned' || byId('journal-shelves').hidden;
   byId('library-heading').textContent =
     shelf === 'planned'
       ? 'Up next.'
@@ -751,6 +751,7 @@ document.addEventListener('click', async (event) => {
         return;
       }
       if (button.dataset.action === 'favorite') {
+        const context = location.hash;
         try {
           await changeMovie({
             id: film.id,
@@ -759,10 +760,15 @@ document.addEventListener('click', async (event) => {
           });
           refresh();
           feedback(favorite(film) ? 'Removed from Hall of Fame.' : 'Added to Hall of Fame.');
-          if (!document.activeElement.closest('button'))
+          // A completed write must not steal focus from a newly opened page or dialog.
+          if (
+            location.hash === context &&
+            document.activeElement === document.body &&
+            !document.querySelector('dialog[open]')
+          )
             document
               .querySelector('.shelf-tabs [aria-pressed=true]')
-              .focus({ preventScroll: true });
+              ?.focus({ preventScroll: true });
         } catch (error) {
           feedback(error.message);
         }

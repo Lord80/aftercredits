@@ -113,7 +113,7 @@ function tasteMap() {
   const header = el('header', 'map-heading');
   header.append(
     el('h3', '', 'Your taste, in focus.'),
-    el('p', '', 'Average rating / 10 · viewing frequency')
+    el('p', '', 'Rating / 10 ↑ · Share of watched titles →')
   );
   wrap.append(header);
   const ns = 'http://www.w3.org/2000/svg';
@@ -173,7 +173,7 @@ function tasteMap() {
         g.average.toFixed(1) +
         ' out of ten. Open collection.'
     );
-    b.append(el('small', '', g.count + ' · ' + g.average.toFixed(1) + '/10'));
+    b.append(el('small', '', g.count + ' titles · ' + g.average.toFixed(1) + '/10'));
     b.onmouseenter = b.onfocus = () => dot.setAttribute('r', '13');
     b.onmouseleave = b.onblur = () => dot.setAttribute('r', '8');
     legend.append(b);

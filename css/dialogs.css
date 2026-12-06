@@ -959,30 +959,35 @@ dialog h2 {
 }
 #editor {
   width: min(920px, calc(100% - 36px));
-  margin: auto auto clamp(18px, 9vh, 105px);
+  margin: auto;
   padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
+  border: 1px solid #fffaf3;
+  border-radius: 22px;
+  background: var(--product-glass);
+  backdrop-filter: blur(16px);
+  box-shadow:
+    var(--product-edge),
+    0 28px 80px -25px #173c4b70;
 }
 #editor::backdrop {
   background: linear-gradient(0deg, #19354790, #4c677558 62%, #adc6d041);
 }
 #movie-form {
-  padding: 12px;
+  padding: 24px;
 }
 .editor-body {
   padding: 0;
-  align-items: end;
+  align-items: start;
   grid-template-columns: minmax(0, 1.7fr) minmax(0, 0.9fr);
   gap: 15px;
 }
-.catalog-column {
-  padding: 20px 23px;
-  border-radius: 25px 25px 8px 25px;
-  --wash: #edf5f7ce;
-  --depth: 18px;
+#editor .catalog-column {
+  padding: 0 6px 0 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  backdrop-filter: none;
+  box-shadow: none;
 }
 .sheet-head {
   padding: 0 0 13px;
@@ -991,56 +996,54 @@ dialog h2 {
   gap: 9px;
 }
 .sheet-head h2 {
-  font-size: clamp(35px, 3.8vw, 57px);
+  font-size: clamp(32px, 3.4vw, 44px);
 }
 .rating-bay {
   position: relative;
-  border-radius: 38px 38px 28px 8px;
-  align-self: end;
-  padding: 23px 16px;
+  border-radius: 14px;
+  align-self: start;
+  padding: 20px 16px;
 }
 .editor-body:has(#picked:not([hidden])) .rating-bay {
   align-self: end;
 }
 .editor-foot {
   border: 0;
+  border-top: 1px solid var(--product-rule);
   justify-content: end;
   gap: 8px;
-  padding: 0;
-  margin: 10px 0 0;
+  padding: 14px 0 0;
+  margin: 18px 0 0;
 }
 .editor-foot .error:not(:empty) {
   margin-right: auto;
   background: #fff3ea;
 }
 .editor-foot .sheet-actions {
-  padding: 4px;
-  border-radius: 30px;
-  border: 1px solid #f5ffffb8;
-  background: #d9e9ece0;
-  box-shadow:
-    0 4px 14px #1c354951,
-    inset 0 1px #fff;
+  padding: 0;
+  gap: 9px;
+  border: 0;
+  background: none;
+  box-shadow: none;
 }
 #matches {
   max-height: min(315px, 38dvh);
 }
 @media (max-width: 650px) {
   #editor {
-    width: 100%;
-    margin: auto 0 max(5px, env(safe-area-inset-bottom));
-    max-height: calc(100dvh - 8px);
+    width: calc(100% - 16px);
+    margin: auto auto max(8px, env(safe-area-inset-bottom));
+    max-height: calc(100dvh - 16px);
   }
   #movie-form {
-    padding: 6px;
+    padding: 16px;
   }
   .editor-body {
     grid-template-columns: 1fr;
     gap: 6px;
   }
-  .catalog-column {
-    padding: 13px 15px;
-    border-radius: 19px 19px 12px 12px;
+  #editor .catalog-column {
+    padding: 0;
   }
   .sheet-head {
     display: grid;
@@ -1124,9 +1127,7 @@ dialog h2 {
   flex: none;
 }
 #editor[data-tight] .sheet-actions {
-  box-shadow:
-    inset 0 1px #fff,
-    0 2px 8px #19374638;
+  box-shadow: none;
 }
 @media (pointer: coarse) {
   #editor .sheet-actions button,

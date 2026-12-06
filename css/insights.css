@@ -111,13 +111,13 @@
 .atlas-heading h2 {
   font: 400 clamp(43px, 6vw, 83px)/0.98 var(--serif);
   letter-spacing: -0.035em;
-  margin: 0 0 22px;
+  margin: 0 0 14px;
   overflow-wrap: anywhere;
   max-width: 17ch;
 }
 .atlas-copy {
   font:
-    400 16px/1.7 'DM Sans',
+    400 15px/1.65 'DM Sans',
     sans-serif;
   max-width: 47ch;
 }
@@ -129,8 +129,8 @@
 .atlas-numbers {
   display: flex;
   gap: 35px;
-  margin: 28px 0 24px;
-  padding: 20px 0;
+  margin: 20px 0;
+  padding: 16px 0;
   border-block: 1px solid var(--atlas-rule);
 }
 .atlas-metric {
@@ -196,7 +196,7 @@
 }
 .taste-map svg text {
   font:
-    10px 'IBM Plex Mono',
+    12px 'IBM Plex Mono',
     monospace;
   fill: #436365;
 }
@@ -241,7 +241,7 @@
   align-items: center;
   gap: 6px;
   text-align: left;
-  min-height: 39px;
+  min-height: 44px;
   font-size: 12px;
   border-bottom: 1px solid var(--atlas-rule);
   padding: 6px 0;
@@ -646,5 +646,27 @@
   .insights-window[data-mode='wrapped'] {
     background: #e7efe6;
     backdrop-filter: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .route-view .dna-intro .atlas-heading h2 {
+    font-size: 38px;
+  }
+  .route-view .dna-intro .atlas-kicker {
+    margin-bottom: 12px;
+  }
+  .route-view .dna-intro .atlas-copy {
+    font-size: 14px;
+  }
+  .route-view .atlas-numbers {
+    margin: 16px 0;
+    padding: 13px 0;
+  }
+  .map-legend {
+    grid-template-columns: 1fr;
+  }
+  .map-key small {
+    font-size: 11px;
   }
 }

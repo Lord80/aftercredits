@@ -206,9 +206,20 @@
           <div>
             <p class="page-eyebrow" id="library-eyebrow">YOUR PERSONAL ARCHIVE</p>
             <h1 id="library-heading" tabindex="-1">Your library.</h1>
+            <p id="planned-count" hidden></p>
             <p class="page-deck" id="library-deck">The stories you keep coming back to.</p>
           </div>
           <div class="collection-ledger">
+            <button
+              type="button"
+              id="tonight-open"
+              aria-haspopup="dialog"
+              aria-controls="tonight"
+              hidden
+            >
+              <svg class="icon"><use href="#ticket" /></svg><span>Tonight’s Pick</span
+              ><svg class="icon"><use href="#next" /></svg>
+            </button>
             <div class="stats" aria-label="Collection overview">
               <div class="stat">
                 <div>
@@ -223,12 +234,6 @@
                 <span>Avg. rating</span>
               </div>
             </div>
-            <div id="watchlist-states" role="group" aria-label="Series viewing status" hidden>
-              <button type="button" data-watch-state="all" aria-pressed="true">All series</button>
-              <button type="button" data-watch-state="watching">Watching</button>
-              <button type="button" data-watch-state="planned">Planned</button>
-            </div>
-            <p id="planned-count" hidden></p>
           </div>
         </header>
         <nav id="journal-shelves" aria-label="Library selection" hidden>
@@ -240,17 +245,6 @@
               <svg class="icon"><use href="#heart" /></svg>Favorites
             </button>
           </div>
-          <button
-            type="button"
-            id="tonight-open"
-            aria-haspopup="dialog"
-            aria-controls="tonight"
-            hidden
-          >
-            <svg class="icon"><use href="#ticket" /></svg
-            ><span><small>A LITTLE SERENDIPITY</small>Tonight’s Pick</span
-            ><svg class="icon"><use href="#next" /></svg>
-          </button>
         </nav>
         <section class="opening" id="opening" aria-labelledby="headline">
           <div class="stage-copy">
@@ -362,6 +356,11 @@
                 <svg class="icon" aria-hidden="true"><use href="#layout-list" /></svg
                 ><span>Compact</span>
               </button>
+            </div>
+            <div id="watchlist-states" role="group" aria-label="Series viewing status" hidden>
+              <button type="button" data-watch-state="all" aria-pressed="true">All series</button>
+              <button type="button" data-watch-state="watching">Watching</button>
+              <button type="button" data-watch-state="planned">Planned</button>
             </div>
             <div class="toolbar pane glass-controls">
               <label class="search"

@@ -28,6 +28,8 @@ Phase 6A.2B adds **Currently watching** for series and safe catalog refresh/link
 
 **Fresh picks** rotates locally ranked recommendations, with device-only Not interested/Undo feedback. Explore preserves browsed selections, and Tonight’s Pick adds optional runtime, genre and continuing-series preferences without leaving the watchlist. [Phase 6A.2C implementation, verification and deployment](docs/phase-6a-2c/)
 
+The [Phase 6A.3 craftsmanship pass](docs/phase-6a-3/) refines poster browsing, mobile composition, Discover, Insights, Account and the shared logger, with actual captures and focused verification.
+
 ## What works
 
 | Capability | Availability |

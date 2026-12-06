@@ -336,12 +336,14 @@ function chooseMode(next) {
   options.navigate(next);
 }
 function updateControls() {
+  dialog.dataset.mode = mode;
   for (const tab of dialog.querySelectorAll('[data-discover-tab]'))
     tab.setAttribute('aria-pressed', String(tab.dataset.discoverTab === mode));
   freshButton.hidden = mode !== 'you';
   for (const key of ['genre', 'language', 'period'])
     inputs[key].parentElement.hidden = mode === 'you';
   inputs.type.parentElement.hidden = false;
+  inputs.type.previousElementSibling.classList.toggle('sr-only', mode === 'you');
   inputs.genre.replaceChildren(
     new Option('Every genre', ''),
     ...genres[type].map(([v, label]) => new Option(label, String(v)))
@@ -618,9 +620,17 @@ function card(row, index) {
     )
   );
   const copy = el('div', 'discover-caption');
+  const heading = el(featured ? 'h2' : 'h3');
+  const title = button(
+    item.metadata.title,
+    (event) => project(item, reason.text, event.currentTarget),
+    'discover-title-link'
+  );
+  title.dataset.preview = catalogKey(item);
+  heading.append(title);
   copy.append(
-    el('p', 'discover-meta', featured ? 'THE FEATURE / ' + subtitle(item) : subtitle(item)),
-    el(featured ? 'h2' : 'h3', '', item.metadata.title),
+    el('p', 'discover-meta', subtitle(item)),
+    heading,
     el('p', 'discover-reason', reason.text)
   );
   if (featured)
@@ -635,16 +645,10 @@ function card(row, index) {
   actions.append(saveButton(item));
   if (featured) {
     actions.append(watchedButton(item));
-    const view = button(
-      'View title',
-      (event) => project(item, reason.text, event.currentTarget),
-      'text-button'
-    );
-    view.dataset.preview = catalogKey(item);
-    actions.append(view);
   }
+  if (mode === 'you' && featured) actions.append(dismissButton(item));
   copy.append(actions);
-  if (mode === 'you') copy.append(dismissButton(item));
+  if (mode === 'you' && !featured) copy.append(dismissButton(item));
   section.append(open, copy);
   return section;
 }
@@ -698,7 +702,7 @@ function render() {
       '',
       mode === 'you'
         ? model.ready
-          ? 'A small program shaped by your favorites and ratings. Fresh picks turns the page.'
+          ? 'Based on your favorites and personal ratings.'
           : 'A wider-catalog selection. Personal picks begin with five watched titles and a supported taste signal.'
         : 'Follow a genre, language or era. More titles keeps your browsed selection in place.'
     )
@@ -902,11 +906,12 @@ function mount() {
     ['language', 'Original language', [['', 'Any language'], ...languages]],
     ['period', 'Release period', [['', 'Any era'], ...periods.map((p) => [p, p + 's'])]],
   ]) {
-    const field = el('label', '', label),
+    const field = el('label'),
+      legend = el('span', 'discover-control-label', label),
       input = el('select');
     input.id = 'discover-' + key;
     values.forEach(([v, n]) => input.add(new Option(n, v)));
-    field.append(input);
+    field.append(legend, input);
     controls.append(field);
     inputs[key] = input;
     input.onchange = () => {

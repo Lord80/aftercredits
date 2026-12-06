@@ -16,11 +16,10 @@
 #rating-guidance {
   margin: 0;
   padding: 4px 12px;
-  background: #f0f5f3e8;
-  border-radius: 8px;
+  background: none;
+  border-radius: 0;
   color: #344c5b;
 }
-#log-journal,
 #status-warning {
   padding: 13px 16px;
   border: 1px solid #ffffffb8;
@@ -31,6 +30,11 @@
     0 4px 12px #19374617;
   color: #263e4d;
 }
+#log-journal {
+  padding: 10px 0;
+  border-top: 1px solid var(--product-rule);
+  color: #263e4d;
+}
 #log-journal summary {
   list-style: none;
   display: flex;
@@ -39,6 +43,7 @@
   font-size: 13px;
   font-weight: 600;
   padding-block: 3px;
+  min-height: 44px;
 }
 #log-journal summary span {
   font-size: 11px;
@@ -100,7 +105,6 @@
   .logging-column {
     gap: 5px;
   }
-  #log-journal,
   #status-warning {
     padding: 9px 13px;
   }
@@ -191,7 +195,8 @@
   width: fit-content;
   gap: 3px;
   padding: 3px;
-  margin-block: 10px;
+  grid-column: 1/-1;
+  margin: 0;
   background: #e7f2f0dc;
   border: 1px solid #ffffffc2;
   border-radius: 12px;
