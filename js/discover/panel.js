@@ -5,8 +5,10 @@ import { assertScope } from '../cloud/scope.js';
 import { planned, unfinished } from '../validation.js';
 import { arrive, timing, showDialog, hideDialog } from '../motion.js';
 import { genres, languages, periods } from '../../worker/options.mjs';
-import { taste, rank, retrievalPlan, catalogKey } from './engine.js';
+import { taste, rank, preferenceScore, retrievalPlan, catalogKey } from './engine.js';
 import { discover } from './catalog.js';
+import { createCatalogPool, remember } from './selection.js';
+import { createFeedback, feedbackKey } from './feedback.js';
 const el = (tag, cls, text) => {
   const n = document.createElement(tag);
   if (cls) n.className = cls;
@@ -16,7 +18,17 @@ const el = (tag, cls, text) => {
 const button = (label, run, cls = 'button secondary') => {
   const b = el('button', cls, label);
   b.type = 'button';
-  b.onclick = run;
+  b.onclick = (event) => {
+    const failed = (error) => {
+      if (dialog && !dialog.hidden)
+        announce(error.message || 'This action could not finish. Try again.');
+    };
+    try {
+      Promise.resolve(run(event)).catch(failed);
+    } catch (error) {
+      failed(error);
+    }
+  };
   return b;
 };
 let activation = 0;
@@ -26,8 +38,6 @@ let preview,
 let dialog, body, status, controls, options, controller, detailController, styleReady, model;
 let mode = 'you',
   type = 'movie',
-  page = 1,
-  pages = 1,
   filters = { genre: '', language: '', period: '' },
   pool = [],
   selected = null,
@@ -40,6 +50,127 @@ let loading = false,
   selectionFocus = '',
   selectionControl = 'open',
   lastSignature = '';
+const sessions = new Map(),
+  recent = { movie: new Set(), tv: new Set() },
+  feedback = createFeedback();
+let context, freshButton, feedbackBar, lastDismissal;
+const mounted = new Map();
+function activateContext() {
+  refreshProfile();
+  const plan = mode === 'you' ? retrievalPlan(model) : [filters];
+  const strategies = mode === 'you' && plan.length > 1 ? [...plan.slice(1), plan[0]] : plan;
+  const key = JSON.stringify([mode, type, strategies]);
+  const priorContext = context;
+  context = sessions.get(key);
+  if (!context)
+    context = {
+      key,
+      mode,
+      type,
+      source: createCatalogPool(strategies.map((p) => ({ type, ...p }))),
+      visible: [],
+      initialized: false,
+    };
+  if (priorContext !== context) {
+    failure = '';
+    partial = false;
+  }
+  sessions.delete(key);
+  sessions.set(key, context);
+  // Keep each media's For You program while a user explores other directions.
+  // Only the four most recently visited Explore selections survive eviction.
+  for (const [oldKey, old] of sessions)
+    if (old.mode === 'you' && old.type === type && mode === 'you' && oldKey !== key)
+      sessions.delete(oldKey);
+  const explored = [...sessions.values()].filter((entry) => entry.mode === 'explore');
+  for (const old of explored.slice(0, Math.max(0, explored.length - 4))) sessions.delete(old.key);
+  pool = context.source.values();
+}
+function nextRows(limit = 6) {
+  const excluded = new Set(
+    mode === 'you' ? [...recent[type], ...feedback.read()] : context.visible
+  );
+  return rank(pool, options.entries(), model, { personal: mode === 'you', limit, excluded });
+}
+function visibleRows() {
+  const owned = new Set(
+      options
+        .entries()
+        .filter((e) => e.tmdbId)
+        .map(catalogKey)
+    ),
+    hidden = mode === 'you' ? feedback.read() : new Set();
+  const byKey = new Map(pool.map((item) => [catalogKey(item), item]));
+  context.visible = context.visible.filter(
+    (key) => byKey.has(key) && !owned.has(key) && !hidden.has(key)
+  );
+  if (mode === 'you' && context.initialized && context.visible.length < 6) {
+    const added = nextRows(6 - context.visible.length).map((r) => catalogKey(r.item));
+    context.visible.push(...added);
+    remember(recent[type], added);
+  }
+  return context.visible.map((key) => ({
+    item: byKey.get(key),
+    ...preferenceScore(byKey.get(key), mode === 'you' ? model : { ...model, ready: false }),
+  }));
+}
+async function dismissPick(item) {
+  if (saving || loading) return;
+  assertScope();
+  const prior = [...context.visible],
+    key = catalogKey(item),
+    source = context;
+  const durable = await feedback.dismiss(key);
+  assertScope();
+  lastDismissal = { key, context: source.key, prior };
+  if (selected && catalogKey(selected) === key) {
+    detailController?.abort();
+    preview.close();
+    selected = null;
+  }
+  render();
+  renderFeedback(
+    durable
+      ? 'Hidden from For You on this device.'
+      : 'Hidden for this tab only; browser storage is unavailable.'
+  );
+  if (!dialog.hidden && source === context)
+    feedbackBar.querySelector('button').focus({ preventScroll: true });
+}
+function renderFeedback(message = '') {
+  feedbackBar.replaceChildren();
+  feedbackBar.hidden = !lastDismissal && !message;
+  if (message) feedbackBar.append(el('span', '', message));
+  if (lastDismissal)
+    feedbackBar.append(
+      button(
+        'Undo',
+        async () => {
+          const prior = lastDismissal;
+          const durable = await feedback.undo(prior.key);
+          assertScope();
+          lastDismissal = null;
+          recent[prior.key.split(':')[0]].delete(prior.key);
+          if (context.key === prior.context) context.visible = prior.prior;
+          render();
+          renderFeedback(
+            durable
+              ? 'Pick restored on this device.'
+              : 'Pick restored for this tab; browser storage is unavailable.'
+          );
+          freshButton.focus({ preventScroll: true });
+        },
+        'text-button'
+      )
+    );
+}
+function dismissButton(item) {
+  const b = button('Not interested', () => dismissPick(item), 'text-button discover-dismiss');
+  b.dataset.rejectPick = catalogKey(item);
+  b.setAttribute('aria-label', 'Not interested in ' + item.metadata.title);
+  b.disabled = !!saving || loading;
+  return b;
+}
 const inputs = {};
 function styles() {
   if (styleReady) return styleReady;
@@ -105,6 +236,7 @@ function refreshProfile() {
     JSON.stringify(
       entries.map((e) => [
         e.id,
+        e.title,
         e.tmdbId,
         e.mediaType,
         e.rating,
@@ -130,13 +262,13 @@ function refreshProfile() {
   }
   return entries;
 }
-async function load() {
-  if (dialog.hidden) return;
+async function load(retry = false) {
+  if (dialog.hidden || loading || saving) return;
+  const activeContext = context,
+    ticket = activation;
   controller?.abort();
   detailController?.abort();
   selected = null;
-  updateControls();
-  pool = [];
   failure = '';
   partial = false;
   loading = true;
@@ -145,42 +277,57 @@ async function load() {
   try {
     assertScope();
     refreshProfile();
+    let rows = nextRows(mode === 'explore' ? Math.min(6, 60 - context.visible.length) : 6);
     render();
-    body.scrollTop = 0;
-    if (!configured)
-      throw Error('Catalog discovery is not connected yet. Your collection is available as usual.');
-    if (!navigator.onLine)
-      throw Error('You’re offline. Your saved collection and Tonight’s Pick are still available.');
-    const plan = mode === 'you' ? retrievalPlan(model) : [filters];
-    const replies = await Promise.allSettled(
-      plan.map((params) => discover({ type, ...params, page: String(page) }, signal))
+    if (
+      !rows.length &&
+      context.visible.length < (mode === 'you' ? Infinity : 60) &&
+      (context.source.canFetch() || (retry && context.source.canRetry()))
+    ) {
+      if (!configured)
+        throw Error('Catalog discovery is not connected. Your collection is available as usual.');
+      if (!navigator.onLine)
+        throw Error(
+          'You’re offline. Your cached selection and Tonight’s Pick are still available.'
+        );
+      const replies = await context.source.fill(discover, signal, { retry });
+      if (signal.aborted || activeContext !== context || ticket !== activation) return;
+      assertScope();
+      pool = context.source.values();
+      partial = replies.failed > 0;
+      if (replies.requested && replies.failed === replies.requested)
+        throw Error('The catalog is unavailable. Your existing selection is still here.');
+      rows = nextRows(mode === 'explore' ? Math.min(6, 60 - context.visible.length) : 6);
+    }
+    const keys = rows.map((r) => catalogKey(r.item));
+    if (mode === 'you' && keys.length) {
+      context.visible = keys;
+      remember(recent[type], keys);
+    } else if (mode === 'explore') context.visible.push(...keys);
+    context.initialized = true;
+    announce(
+      keys.length
+        ? keys.length + ' ' + (mode === 'you' ? 'fresh picks ready.' : 'more titles ready.')
+        : context.source.canFetch()
+          ? 'No new eligible titles in this batch. Try ' +
+            (mode === 'you' ? 'Fresh picks' : 'More titles') +
+            ' to look further.'
+          : 'You’ve reached the end of this selection. Try another screening type or Explore selection.'
     );
-    if (signal.aborted) return;
-    assertScope();
-    const ok = replies.filter((r) => r.status === 'fulfilled').map((r) => r.value);
-    if (!ok.length)
-      throw Error(
-        'Discover is unavailable right now. Please try again shortly. Your collection is unaffected.'
-      );
-    partial = ok.length < replies.length;
-    pool = ok.flatMap((r) => r.results);
-    pages = Math.max(...ok.map((r) => r.pages));
-    refreshProfile();
   } catch (error) {
     if (signal.aborted) return;
     failure = error.message;
+    announce(failure);
   } finally {
-    if (!signal.aborted) {
+    if (!signal.aborted && activeContext === context && ticket === activation) {
       loading = false;
       render();
-      arrive(
-        body.querySelector('.discover-feature'),
-        { translate: '0 14px', scale: 0.985 },
-        { duration: timing.travel }
-      );
-      announce(
-        failure || (partial ? 'A partial catalog selection is available.' : 'Selection ready.')
-      );
+      if (mode === 'you')
+        arrive(
+          body.querySelector('.discover-feature'),
+          { translate: '0 10px', scale: 0.99 },
+          { duration: timing.travel }
+        );
     }
   }
 }
@@ -191,6 +338,7 @@ function chooseMode(next) {
 function updateControls() {
   for (const tab of dialog.querySelectorAll('[data-discover-tab]'))
     tab.setAttribute('aria-pressed', String(tab.dataset.discoverTab === mode));
+  freshButton.hidden = mode !== 'you';
   for (const key of ['genre', 'language', 'period'])
     inputs[key].parentElement.hidden = mode === 'you';
   inputs.type.parentElement.hidden = false;
@@ -427,6 +575,7 @@ function projection() {
   const actions = el('div', 'discover-actions');
   actions.append(saveButton(selected));
   if (!saved(selected)) actions.append(watchedButton(selected));
+  if (mode === 'you' && !saved(selected)) actions.append(dismissButton(selected));
   sheet.append(heading, el('p', 'discover-reason', selectedReason), copy, facts, personal, actions);
   pane.append(poster, sheet);
   preview.append(pane);
@@ -495,140 +644,203 @@ function card(row, index) {
     actions.append(view);
   }
   copy.append(actions);
+  if (mode === 'you') copy.append(dismissButton(item));
   section.append(open, copy);
   return section;
 }
 function render() {
-  if (!dialog || dialog.hidden) return;
-  const active = document.activeElement,
-    focusKey = active?.dataset.save || active?.dataset.open,
-    backFocused = active?.classList.contains('discover-back');
-  const scroll = body.scrollTop;
+  if (!dialog || dialog.hidden || !context) return;
+  const active = document.activeElement;
+  const focusKey = active?.dataset.save || active?.dataset.open;
+  const focusId = active?.id;
   if (selected) {
-    const hadFocus = preview?.contains(active);
+    const hadFocus = preview.contains(active),
+      backFocused = active?.classList.contains('discover-back');
     projection();
     if (!preview.open) showDialog(preview, previewTrigger);
     if (hadFocus)
       (
-        (backFocused
-          ? preview.querySelector('.discover-back')
-          : preview.querySelector('[data-save]')) || preview.querySelector('button')
+        preview.querySelector(backFocused ? '.discover-back' : '[data-save]') ||
+        preview.querySelector('button')
       )?.focus({ preventScroll: true });
     return;
   }
-  body.replaceChildren();
-  {
-    const intro = el('header', 'discover-intro');
-    intro.append(
+  const rows = visibleRows();
+  freshButton.disabled =
+    loading ||
+    !!saving ||
+    (!!context.initialized && !nextRows().length && !context.source.canFetch());
+  freshButton.textContent = loading ? 'Finding picks…' : 'Fresh picks';
+  if (!body.querySelector('.discover-intro')) {
+    body.replaceChildren(
+      el('header', 'discover-intro'),
+      el('section', 'discover-empty'),
+      el('div', 'discover-feature-mount'),
+      el('p', 'discover-eyebrow discover-program', 'ALSO IN THE PROGRAM'),
+      el('div', 'discover-program-list'),
+      el('footer', 'discover-tail')
+    );
+    mounted.clear();
+  }
+  const intro = body.querySelector('.discover-intro');
+  intro.replaceChildren(
+    el(
+      'p',
+      'discover-eyebrow',
+      mode === 'you'
+        ? model.ready
+          ? 'CHOSEN WITH YOUR TASTE IN MIND'
+          : 'A FIRST LOOK / NOT PERSONALIZED'
+        : 'EXPLORE / A DIFFERENT DIRECTION'
+    ),
+    el(
+      'p',
+      '',
+      mode === 'you'
+        ? model.ready
+          ? 'A small program shaped by your favorites and ratings. Fresh picks turns the page.'
+          : 'A wider-catalog selection. Personal picks begin with five watched titles and a supported taste signal.'
+        : 'Follow a genre, language or era. More titles keeps your browsed selection in place.'
+    )
+  );
+  const empty = body.querySelector('.discover-empty');
+  empty.hidden = rows.length > 0;
+  if (!rows.length) {
+    empty.replaceChildren(
+      el('h3', '', loading ? 'Finding the next frame…' : 'A little further afield.'),
       el(
         'p',
-        'discover-eyebrow',
-        mode === 'you' && model?.ready
-          ? 'CHOSEN WITH YOUR TASTE IN MIND'
-          : mode === 'you'
-            ? 'A FIRST LOOK / NOT PERSONALIZED'
-            : 'EXPLORE / A DIFFERENT DIRECTION'
-      ),
-      el('span', 'sr-only', mode === 'you' ? 'For You' : 'Explore')
+        '',
+        failure ||
+          (mode === 'you'
+            ? 'No unseen eligible titles in this selection. Try Fresh picks or Explore.'
+            : 'No eligible titles match. Try a different genre, language or period.')
+      )
     );
-    const copy =
-      mode === 'you'
-        ? model?.ready
-          ? 'Your ratings and Hall of Fame guide a small selection. A few discoveries leave room for the unexpected.'
-          : 'A selection from the wider catalog. Personal choices begin after five watched ' +
-            (type === 'movie' ? 'movies' : 'series') +
-            ' and a supported taste signal.'
-        : 'Follow a genre, a language or another era. Your saved titles stay out of the selection.';
-    intro.append(el('p', '', copy));
-    body.append(intro);
-    if (loading || failure) {
-      const empty = el('section', 'discover-empty');
-      empty.setAttribute('aria-busy', String(loading));
+    empty.setAttribute('aria-busy', String(loading));
+    if (mode === 'explore' && !loading)
       empty.append(
-        el('span', 'discover-orbit', loading ? '✦' : '○'),
-        el('h3', '', loading ? 'Finding the next frame…' : 'A pause between screenings.'),
-        el('p', '', failure || 'Gathering a small selection from TMDB.')
+        button('Reset selection', () => {
+          filters = { genre: '', language: '', period: '' };
+          for (const k of Object.keys(filters)) inputs[k].value = '';
+          activateContext();
+          load();
+        })
       );
-      if (!loading) empty.append(button('Try again', load));
-      body.append(empty);
-    } else {
-      const rows = rank(pool, options.entries(), model, { personal: mode === 'you' });
-      if (rows.length) {
-        body.append(card(rows[0], 0));
-        if (rows.length > 1) {
-          body.append(el('p', 'discover-eyebrow discover-program', 'ALSO IN THE PROGRAM'));
-          const strip = el('div', 'discover-program-list');
-          rows.slice(1).forEach((row, i) => strip.append(card(row, i + 1)));
-          body.append(strip);
-        }
-      } else {
-        const empty = el('section', 'discover-empty');
-        empty.append(
-          el('h3', '', 'A little further afield.'),
-          el(
-            'p',
-            '',
-            pool.length
-              ? 'These catalog titles are already in your collection. Try another section or another selection.'
-              : 'No titles meet this selection. Try another genre, language or release period.'
-          )
-        );
-        if (mode === 'explore')
-          empty.append(
-            button('Reset selection', () => {
-              filters = { genre: '', language: '', period: '' };
-              for (const k of Object.keys(filters)) inputs[k].value = '';
-              page = 1;
-              load();
-            })
-          );
-        body.append(empty);
-      }
-      const tail = el('footer', 'discover-tail');
-      if (partial)
-        tail.append(
-          el(
-            'p',
-            '',
-            'Some catalog requests were unavailable. This selection uses the results that arrived.'
-          )
-        );
-      if (mode === 'explore')
-        tail.append(
-          el('p', '', 'Selection ' + page + ' of ' + pages + ' · ' + rows.length + ' titles shown.')
-        );
-      if (mode === 'explore' && page < pages)
-        tail.append(
-          button('More titles', () => {
-            page++;
-            load();
-          })
-        );
-      if (mode === 'you') {
-        const why = el('details');
-        why.append(
-          el('summary', '', 'How these picks work'),
-          el(
-            'p',
-            '',
-            'Ranking happens on this device. Ratings and explicit favorites inform genre, original-language and release-era interests. Audience ratings, available metadata and variety also influence the selection. Watched and watchlisted catalog titles are excluded. TMDB supplies a limited candidate pool, so this is a selection, not the entire catalog.'
-          )
-        );
-        tail.append(why);
-      }
-      if (!journalReady())
-        tail.append(
-          el('p', '', 'Watchlist saving will be available when this archive finishes connecting.')
-        );
-      body.append(tail);
-    }
   }
-  body.scrollTop = scroll;
-  if (backFocused) body.querySelector('.discover-back')?.focus({ preventScroll: true });
-  else if (focusKey)
+  const feature = body.querySelector('.discover-feature-mount'),
+    program = body.querySelector('.discover-program-list');
+  body.querySelector('.discover-program').hidden = rows.length < 2;
+  feature.hidden = !rows.length;
+  const next = new Map();
+  rows.forEach((row, i) => {
+    const key = catalogKey(row.item),
+      owned = saved(row.item);
+    const signature = [
+      mode,
+      i === 0,
+      row.reason.text,
+      owned?.id,
+      owned?.title,
+      owned?.cinemaJournal?.status,
+      journalReady(),
+      lifecycleReady(),
+      saving,
+      mode === 'you' && loading,
+    ].join('|');
+    const previous = mounted.get(key);
+    const record =
+      previous?.signature === signature && previous.item === row.item
+        ? previous
+        : { item: row.item, signature, node: card(row, i) };
+    next.set(key, record);
+  });
+  for (const [key, record] of mounted) if (next.get(key) !== record) record.node.remove();
+  const first = rows[0] && next.get(catalogKey(rows[0].item)).node;
+  if (first && feature.firstElementChild !== first) feature.replaceChildren(first);
+  let sibling = program.firstElementChild;
+  for (const row of rows.slice(1)) {
+    const node = next.get(catalogKey(row.item)).node;
+    if (node === sibling) sibling = sibling.nextElementSibling;
+    else program.insertBefore(node, sibling);
+  }
+  mounted.clear();
+  for (const [key, record] of next) mounted.set(key, record);
+  const tail = body.querySelector('.discover-tail');
+  tail.replaceChildren();
+  if (failure || partial)
+    tail.append(
+      el('p', '', failure || 'Some catalog requests failed. Available results remain usable.')
+    );
+  if (context.source.canRetry()) tail.append(button('Retry catalog', () => load(true)));
+  if (mode === 'explore') {
+    const more = button('More titles', () => load());
+    more.id = 'discover-more';
+    more.disabled =
+      loading ||
+      !!saving ||
+      context.visible.length >= 60 ||
+      (!nextRows().length && !context.source.canFetch());
+    tail.append(
+      el('p', '', rows.length + ' titles in this selection · up to 60 per selection.'),
+      more
+    );
+  } else {
+    if (!nextRows().length && !context.source.canFetch() && context.initialized)
+      tail.append(
+        el(
+          'p',
+          '',
+          'You’ve seen the available picks. Try TV series or Explore for another direction.'
+        )
+      );
+    const why = el('details');
+    why.append(
+      el('summary', '', 'How these picks work'),
+      el(
+        'p',
+        '',
+        'Ranking stays on this device. Shared genres, language and release era connect picks with titles you favor or rate highly. Repeated low ratings, audience quality, metadata coverage and variety also matter. All owned catalog titles are excluded. This is a limited TMDB pool, not the entire catalog.'
+      )
+    );
+    const hidden = feedback.read().size;
+    const reset = button(
+      'Reset hidden picks' + (hidden ? ' (' + hidden + ')' : ''),
+      async () => {
+        const hidden = feedback.read();
+        const durable = await feedback.reset();
+        assertScope();
+        for (const key of hidden) recent[key.split(':')[0]].delete(key);
+        lastDismissal = null;
+        renderFeedback(
+          durable
+            ? 'Hidden picks reset on this device.'
+            : 'Hidden picks reset for this tab; browser storage is unavailable.'
+        );
+        render();
+        freshButton.focus({ preventScroll: true });
+      },
+      'text-button'
+    );
+    reset.disabled = !hidden;
+    why.append(
+      el(
+        'p',
+        '',
+        'Not interested is device-local feedback. It does not change ratings or sync to other devices. The latest 400 hidden identities are kept.'
+      ),
+      reset
+    );
+    tail.append(why);
+  }
+  if (!journalReady())
+    tail.append(el('p', '', 'Saving will be available when this archive finishes connecting.'));
+  if (focusKey && document.activeElement !== active)
     body
       .querySelector('[data-save="' + focusKey + '"], [data-open="' + focusKey + '"]')
       ?.focus({ preventScroll: true });
+  else if (focusId && document.activeElement !== active)
+    document.getElementById(focusId)?.focus({ preventScroll: true });
 }
 export function updateDiscover() {
   if (!dialog || dialog.hidden || saving || !options) return;
@@ -670,7 +882,12 @@ function mount() {
     b.dataset.discoverTab = key;
     tabs.append(b);
   }
-  header.append(tabs);
+  freshButton = button('Fresh picks', () => load(), 'button primary discover-fresh');
+  freshButton.id = 'discover-fresh';
+  header.append(tabs, freshButton);
+  feedbackBar = el('div', 'discover-feedback');
+  feedbackBar.hidden = true;
+  feedbackBar.setAttribute('role', 'status');
   controls = el('div', 'discover-controls');
   for (const [key, label, values] of [
     [
@@ -698,15 +915,20 @@ function mount() {
         filters.genre = '';
         updateControls();
       } else filters[key] = input.value;
-      page = 1;
-      load();
+      controller?.abort();
+      loading = false;
+      activateContext();
+      if (context.initialized) {
+        render();
+        announce('Your previous selection is ready.');
+      } else load();
     };
   }
   body = el('div', 'discover-body');
   status = el('p', 'discover-status');
   status.setAttribute('role', 'status');
   status.setAttribute('aria-live', 'polite');
-  dialog.append(masthead, header, controls, body, status);
+  dialog.append(masthead, header, controls, feedbackBar, body, status);
   document.getElementById('main-content').append(dialog);
   preview = el('dialog', 'discover-preview');
   preview.id = 'discover-preview';
@@ -716,6 +938,13 @@ function mount() {
     back();
   };
   document.body.append(preview);
+  window.addEventListener('storage', (event) => {
+    if (event.key === feedbackKey && !dialog.hidden) {
+      lastDismissal = null;
+      renderFeedback();
+      render();
+    }
+  });
   window.addEventListener('offline', () => {
     if (!dialog.hidden) {
       controller?.abort();
@@ -749,8 +978,12 @@ export async function openDiscover(
   mode = routeSection === 'explore' ? 'explore' : 'you';
   selected = null;
   inputs.type.value = type;
-  page = 1;
   dialog.hidden = false;
+  activateContext();
   updateControls();
-  load();
+  if (context.initialized || pool.length) {
+    context.initialized = true;
+    render();
+    announce(navigator.onLine ? 'Your selection is ready.' : 'Offline · your cached selection.');
+  } else load();
 }

@@ -1008,28 +1008,54 @@
           <svg class="icon"><use href="#x" /></svg>
         </button>
       </header>
-      <div class="pick-controls">
-        <label
-          >Screening<select id="pick-type">
-            <option value="">Movies &amp; TV series</option>
-            <option value="movie">Movies</option>
-            <option value="tv">TV series</option>
-          </select></label
-        >
-        <label
-          >Genre<select id="pick-genre">
-            <option value="">All genres</option>
-          </select></label
-        >
-      </div>
+      <details id="pick-preferences">
+        <summary>Shape tonight’s pick <span>Optional</span></summary>
+        <div class="pick-controls">
+          <label
+            >Screening<select id="pick-type">
+              <option value="">Movies &amp; series</option>
+              <option value="movie">Movies</option>
+              <option value="tv">TV series</option>
+            </select></label
+          >
+          <label
+            >Genre<select id="pick-genre">
+              <option value="">All genres</option>
+            </select></label
+          >
+          <label id="pick-runtime-field" hidden
+            >Movie runtime<select id="pick-runtime">
+              <option value="">Any runtime</option>
+              <option value="90">90 min or less</option>
+              <option value="120">Up to 2 hours</option>
+              <option value="150">Up to 2½ hours</option>
+            </select></label
+          >
+          <label
+            >Selection<select id="pick-strategy">
+              <option value="taste">Taste-based</option>
+              <option value="surprise">Surprise me</option>
+            </select></label
+          >
+          <label id="pick-continue-field" hidden
+            ><input id="pick-continue" type="checkbox" checked />Prefer series I’m watching</label
+          >
+        </div>
+        <p id="pick-runtime-note" class="help" hidden>
+          Only movies with a saved runtime can match a time limit.
+        </p>
+      </details>
       <div class="pick-window">
         <div id="pick-print" aria-hidden="true"></div>
         <div class="pick-caption" aria-live="polite" aria-atomic="true">
           <p id="pick-caption"></p>
           <h3 id="pick-title"></h3>
           <p id="pick-summary"></p>
+          <p id="pick-reason"></p>
         </div>
       </div>
+      <p id="pick-feedback" role="status"></p>
+      <button type="button" id="pick-relax" class="text-button" hidden>Try any runtime</button>
       <footer>
         <button type="button" class="text-button" id="pick-start" hidden>Start watching</button>
         <button type="button" class="button secondary" id="pick-watched">Mark as watched</button>

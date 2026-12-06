@@ -8,7 +8,7 @@ const scope = self.registration.scope;
 const cachePrefix = 'aftercredits-shell:' + scope + ':';
 const cacheName =
   cachePrefix +
-  '6a.2b-lifecycle.1:' +
+  '6a.2c-discovery.1:' +
   projectUrl +
   ':' +
   publishableKey +
@@ -46,6 +46,8 @@ const paths = [
     'search/panel',
     'router',
     'discover/engine',
+    'discover/feedback',
+    'discover/selection',
     'discover/catalog',
     'discover/panel',
     'insights/engine',
@@ -56,6 +58,7 @@ const paths = [
     'journal-config',
     'lifecycle-config',
     'tonight',
+    'tonight-engine',
     'download',
     'backup',
     'catalog',

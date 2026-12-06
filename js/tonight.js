@@ -1,3 +1,4 @@
+import { assertScope } from './cloud/scope.js';
 import { lifecycleReady } from './collection.js';
 import { artwork } from './views.js';
 import { planned, unfinished, watching } from './validation.js';
@@ -11,10 +12,24 @@ export function setupTonight(getEntries, viewTitle, watchTitle, startTitle) {
   const trigger = get('tonight-open'),
     print = get('pick-print');
   let current,
-    lastId,
-    closing = false;
+    closing = false,
+    helpers,
+    opening = 0,
+    reason = '';
+  const seen = new Set();
+  const preferences = () => ({
+    type: type.value,
+    genre: genre.value,
+    runtime: get('pick-runtime').value,
+    strategy: get('pick-strategy').value,
+    continuing: get('pick-continue').checked,
+  });
   function draw(choose = false) {
-    if (!dialog.open || closing) return;
+    if (!dialog.open || closing || !helpers) return;
+    assertScope();
+    get('pick-runtime-field').hidden = type.value !== 'movie';
+    get('pick-runtime-note').hidden = type.value !== 'movie' || !get('pick-runtime').value;
+    get('pick-continue-field').hidden = type.value !== 'tv';
     const pool = getEntries().filter(
       (e) => unfinished(e) && (!type.value || e.mediaType === type.value)
     );
@@ -29,25 +44,36 @@ export function setupTonight(getEntries, viewTitle, watchTitle, startTitle) {
         .map(([id, name]) => new Option(name, id))
     );
     genre.value = genres.has(priorGenre) ? priorGenre : '';
-    const eligible = genre.value
-      ? pool.filter((e) => e.metadata?.genres?.some((g) => String(g.id) === genre.value))
-      : pool;
+    const prefs = preferences();
+    const result = helpers.eligibleTonight(getEntries(), prefs);
+    const eligible = result.entries;
     const previous = current;
     if (choose || !eligible.some((e) => e.id === current?.id)) {
-      const choices = eligible.length > 1 ? eligible.filter((e) => e.id !== lastId) : eligible;
-      current = choices[Math.floor(Math.random() * choices.length)];
-    } else current = eligible.find((e) => e.id === current.id);
+      const pick = helpers.chooseTonight(getEntries(), prefs, seen);
+      current = pick.item;
+      reason = pick.reason;
+      get('pick-feedback').textContent = pick.restarted
+        ? 'You’ve seen all eligible titles. A new round begins.'
+        : '';
+    } else {
+      current = eligible.find((e) => e.id === current.id);
+      reason = helpers.explainTonight(current, getEntries(), prefs);
+    }
+    get('pick-relax').hidden = !result.cap || !!current;
     const changed =
       current?.id !== previous?.id ||
       current?.metadata?.posterPath !== previous?.metadata?.posterPath ||
       current?.title !== previous?.title ||
       choose;
-    if (current) lastId = current.id;
-    get('pick-title').textContent = current?.title || 'No screenings yet.';
+    get('pick-title').textContent =
+      current?.title || (pool.length ? 'No match this time.' : 'No screenings yet.');
     get('pick-caption').textContent = current
       ? [
           current.mediaType === 'movie' ? 'Movie' : 'TV series',
           watching(current) ? 'Currently watching' : '',
+          current.mediaType === 'movie' && helpers.knownRuntime(current)
+            ? current.metadata.runtime + ' min'
+            : '',
           current.metadata?.releaseDate?.slice(0, 4),
         ]
           .filter(Boolean)
@@ -55,7 +81,11 @@ export function setupTonight(getEntries, viewTitle, watchTitle, startTitle) {
       : 'Your watchlist';
     get('pick-summary').textContent = current
       ? current.metadata?.overview || ''
-      : 'Save a title for later or try another selection.';
+      : result.cap
+        ? 'No saved movie with a known runtime fits this limit. Try any runtime or a different selection.'
+        : 'Save a title for later or try another selection.';
+    get('pick-reason').textContent = current ? reason : '';
+    get('pick-reason').hidden = !current;
     get('pick-again').hidden = eligible.length < 2;
     get('pick-detail').hidden = !current;
     get('pick-watched').hidden = !current;
@@ -84,11 +114,30 @@ export function setupTonight(getEntries, viewTitle, watchTitle, startTitle) {
     trigger.focus({ preventScroll: true });
     return true;
   }
-  trigger.onclick = () => {
-    if (dialog.open || closing) return;
-    showDialog(dialog, trigger);
-    draw(true);
-    get('tonight-close').focus();
+  trigger.onclick = async () => {
+    if (dialog.open || closing || trigger.disabled) return;
+    const ticket = ++opening;
+    trigger.disabled = true;
+    try {
+      helpers = await import('./tonight-engine.js');
+      assertScope();
+      if (ticket !== opening || !trigger.getClientRects().length) return;
+      showDialog(dialog, trigger);
+      draw(true);
+      get('tonight-close').focus();
+    } catch {
+      if (trigger.getClientRects().length) {
+        showDialog(dialog, trigger);
+        get('pick-title').textContent = 'Pick unavailable.';
+        get('pick-summary').textContent = 'Reopen online once to download this part of the app.';
+        get('pick-print').hidden = true;
+        for (const id of ['pick-again', 'pick-detail', 'pick-start', 'pick-watched'])
+          get(id).hidden = true;
+        get('tonight-close').focus();
+      }
+    } finally {
+      trigger.disabled = false;
+    }
   };
   dialog.oncancel = (e) => {
     e.preventDefault();
@@ -96,7 +145,17 @@ export function setupTonight(getEntries, viewTitle, watchTitle, startTitle) {
   };
   get('tonight-close').onclick = close;
   get('pick-again').onclick = () => draw(true);
-  type.onchange = genre.onchange = () => draw(true);
+  type.onchange =
+    genre.onchange =
+    get('pick-runtime').onchange =
+    get('pick-strategy').onchange =
+    get('pick-continue').onchange =
+      () => draw(true);
+  get('pick-relax').onclick = () => {
+    get('pick-runtime').value = '';
+    draw(true);
+    get('pick-again').hidden ? get('pick-detail').focus() : get('pick-again').focus();
+  };
   get('pick-start').onclick = async (event) => {
     const id = current?.id;
     if (!id) return;

@@ -624,3 +624,70 @@
     background: #e9efe8;
   }
 }
+
+/* A new program, not an infinite feed. Actions share the existing editorial bar. */
+.discover-fresh {
+  min-height: 44px;
+  gap: 8px;
+  white-space: nowrap;
+}
+.discover-fresh::before {
+  content: '↻';
+  font-size: 19px;
+  line-height: 1;
+}
+.discover-feedback {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  margin: 6px 30px 0;
+  padding: 8px 14px;
+  border-left: 2px solid #617f72;
+  background: #eef4eecf;
+  color: #294951;
+  font-size: 13px;
+}
+.discover-feedback .text-button {
+  min-height: 36px;
+  color: inherit;
+}
+.discover-dismiss {
+  align-self: start;
+  color: #526667;
+  min-height: 44px;
+  font-size: 12px;
+  text-decoration-color: #8395948c;
+}
+.discover-reason {
+  overflow-wrap: anywhere;
+}
+.discover-program-list {
+  row-gap: 34px;
+}
+.discover-tail > .button {
+  min-height: 44px;
+}
+.discover-tail details .text-button {
+  min-height: 44px;
+}
+.discover-feature-mount:empty {
+  display: none;
+}
+@media (max-width: 620px) {
+  .discover-bar {
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+  .discover-tabs {
+    flex: 0 1 auto;
+  }
+  .discover-fresh {
+    padding: 9px 13px;
+    font-size: 12px;
+  }
+  .discover-feedback {
+    margin: 4px 0 0;
+    font-size: 12px;
+  }
+}

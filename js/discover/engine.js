@@ -1,5 +1,6 @@
 import { analyze } from '../insights/engine.js';
-import { favorite } from '../validation.js';
+import { favorite, watched } from '../validation.js';
+import { languageLabel } from '../discovery.js';
 import { genres, languages, periods } from '../../worker/options.mjs';
 const compare = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 export const catalogKey = (item) => item.mediaType + ':' + item.tmdbId;
@@ -21,7 +22,13 @@ function interests(rows, favored, keys, known) {
           favorites ? (0.25 * favorites) / row.count : -1
         ) *
         Math.sqrt(row.count / Math.max(known, 1));
-      return { ...row, favorites, affinity, supported: row.count >= 3 || favorites >= 2 };
+      const supported = row.count >= 3 || favorites >= 2;
+      return {
+        ...row,
+        favorites,
+        affinity: supported && (affinity >= 0 || row.average <= 4) ? affinity : 0,
+        supported,
+      };
     })
     .sort((a, b) => b.affinity - a.affinity || compare(a.key, b.key));
 }
@@ -31,6 +38,20 @@ export function taste(entries, type = 'movie') {
   const model = {
     type,
     count: report.total,
+    anchors: entries
+      .filter((e) => e.mediaType === type && watched(e) && (favorite(e) || e.rating >= 8))
+      .sort(
+        (a, b) =>
+          Number(favorite(b)) - Number(favorite(a)) || b.rating - a.rating || compare(a.id, b.id)
+      )
+      .slice(0, 24)
+      .map((e) => ({
+        id: e.id,
+        title: e.title,
+        rating: e.rating,
+        favorite: favorite(e),
+        metadata: e.metadata,
+      })),
     genres: interests(report.genres, favored, genreIds, report.coverage.genre),
     languages: interests(
       report.languages,
@@ -43,7 +64,7 @@ export function taste(entries, type = 'movie') {
   model.ready =
     report.total >= 5 &&
     [model.genres, model.languages, model.eras].some((rows) =>
-      rows.some((g) => g.supported && g.affinity > 0)
+      rows.some((g) => g.supported && g.affinity !== 0)
     );
   return model;
 }
@@ -84,11 +105,20 @@ function signals(item, model) {
     ...gs.map((g) => ({
       ...g,
       kind: 'genre',
-      contribution: (0.48 * g.affinity) / Math.max(ids.length, 1),
+      contribution: (0.32 * g.affinity) / Math.max(ids.length, 1),
     })),
-    ...(l ? [{ ...l, kind: 'language', contribution: 0.22 * l.affinity }] : []),
-    ...(d ? [{ ...d, kind: 'era', contribution: 0.14 * d.affinity }] : []),
+    ...(l ? [{ ...l, kind: 'language', contribution: 0.18 * l.affinity }] : []),
+    ...(d ? [{ ...d, kind: 'era', contribution: 0.12 * d.affinity }] : []),
   ];
+  const similar = titleSimilarity(item, model);
+  if (similar)
+    evidence.push({
+      kind: 'title',
+      key: similar.anchor.id,
+      contribution: 0.3 * similar.value,
+      supported: true,
+      ...similar,
+    });
   return {
     value: evidence.reduce((sum, g) => sum + g.contribution, 0),
     evidence: evidence
@@ -103,6 +133,7 @@ function reason(item, model, signal) {
       text: (model.ready ? 'From the wider catalog. ' : '') + catalogReason(item),
       personal: false,
     };
+  if (g.kind === 'title') return { text: g.text, personal: true };
   const subject = g.kind === 'language' ? g.label + '-language' : g.label;
   return {
     text:
@@ -117,13 +148,18 @@ function reason(item, model, signal) {
     personal: true,
   };
 }
-function overlap(a, b) {
+export function overlap(a, b) {
   const ga = genreIds(a),
     gb = genreIds(b),
     shared = ga.filter((x) => gb.includes(x)).length;
   return shared / Math.max(new Set([...ga, ...gb]).size, 1);
 }
-export function rank(candidates, entries, model, { personal = true, limit = 6 } = {}) {
+export function rank(
+  candidates,
+  entries,
+  model,
+  { personal = true, limit = 6, excluded = new Set() } = {}
+) {
   const owned = new Set(entries.filter((e) => Number.isSafeInteger(e.tmdbId)).map(catalogKey));
   const unique = new Map();
   const ordered = [...candidates].sort(
@@ -136,26 +172,13 @@ export function rank(candidates, entries, model, { personal = true, limit = 6 } 
     if (
       item.mediaType === model.type &&
       !owned.has(catalogKey(item)) &&
+      !excluded.has(catalogKey(item)) &&
       !unique.has(catalogKey(item))
     )
       unique.set(catalogKey(item), item);
   const effective = personal ? model : { ...model, ready: false };
   const pool = [...unique.values()].map((item) => {
-    const signal = effective.ready ? signals(item, effective) : { value: 0, evidence: [] },
-      q = item.quality;
-    const votes = Number.isSafeInteger(q?.votes) && q.votes > 0 ? q.votes : 0;
-    const average = Number.isFinite(q?.average) ? clamp(q.average, 0, 10) : 6.5;
-    const quality = (votes * average + 100 * 6.5) / (votes + 100) / 10;
-    const m = item.metadata || {};
-    const confidence =
-      [genreIds(item).length, m.releaseDate, m.originalLanguage, m.posterPath, m.overview].filter(
-        Boolean
-      ).length / 5;
-    return {
-      item,
-      score: signal.value + 0.24 * quality + 0.06 * confidence,
-      reason: reason(item, effective, signal),
-    };
+    return { item, ...preferenceScore(item, effective) };
   });
   const chosen = [];
   while (pool.length && chosen.length < Math.min(limit, 12)) {
@@ -185,4 +208,66 @@ export function rank(candidates, entries, model, { personal = true, limit = 6 } 
     chosen.push(pool.splice(at, 1)[0]);
   }
   return chosen;
+}
+
+// Similarity is restricted to shared catalog categories, never plot semantics.
+export function titleSimilarity(item, model) {
+  const ids = genreIds(item),
+    language = item.metadata?.originalLanguage?.toLowerCase(),
+    era = decade(item);
+  let best = null;
+  for (const anchor of model.anchors || []) {
+    const shared = (anchor.metadata?.genres || []).filter((g) => ids.includes(String(g.id)));
+    const names = [
+      ...new Set(
+        shared
+          .map((g) => g.name || genres[model.type].find(([id]) => id === g.id)?.[1])
+          .filter(Boolean)
+      ),
+    ];
+    const sameLanguage =
+      language &&
+      !['und', 'mul', 'zxx'].includes(language) &&
+      language === anchor.metadata?.originalLanguage?.toLowerCase();
+    const sameEra = era && era === decade(anchor);
+    if (!names.length || (names.length < 2 && !sameLanguage && !sameEra)) continue;
+    const value =
+      (0.6 * overlap(item, anchor) + 0.22 * Number(!!sameLanguage) + 0.18 * Number(!!sameEra)) *
+      (anchor.favorite ? 1 : 0.7 + (anchor.rating - 8) * 0.1);
+    const facts =
+      names.slice(0, 2).join(' / ') +
+      (sameLanguage
+        ? ' and ' + languageLabel(language) + ' language'
+        : sameEra
+          ? ' and a ' + era + 's release'
+          : '');
+    const text =
+      'Shares ' +
+      facts +
+      ' with ' +
+      (anchor.favorite ? 'your favorite “' : '“') +
+      ([...anchor.title].length > 80
+        ? [...anchor.title].slice(0, 79).join('') + '…'
+        : anchor.title) +
+      '”' +
+      (anchor.favorite ? '.' : ', which you rated ' + anchor.rating.toFixed(1) + '/10.');
+    if (!best || value > best.value) best = { anchor, value, text };
+  }
+  return best;
+}
+export function preferenceScore(item, model) {
+  const signal = model.ready ? signals(item, model) : { value: 0, evidence: [] };
+  const q = item.quality;
+  const votes = Number.isSafeInteger(q?.votes) && q.votes > 0 ? q.votes : 0;
+  const average = Number.isFinite(q?.average) ? clamp(q.average, 0, 10) : 6.5;
+  const quality = (votes * average + 100 * 6.5) / (votes + 100) / 10;
+  const m = item.metadata || {};
+  const confidence =
+    [genreIds(item).length, m.releaseDate, m.originalLanguage, m.posterPath, m.overview].filter(
+      Boolean
+    ).length / 5;
+  return {
+    score: signal.value + 0.2 * quality + 0.05 * confidence,
+    reason: reason(item, model, signal),
+  };
 }

@@ -48,9 +48,9 @@ test('ratings and explicit favorites guide supported, factual reasons', () => {
   const model = taste(favorite);
   assert.equal(model.ready, true);
   const rows = rank([candidate(101)], favorite, model);
-  assert.match(rows[0].reason.text, /2 Drama titles for your Hall of Fame/);
+  assert.match(rows[0].reason.text, /Shares Drama.*your favorite “Watched 0”/);
   const plain = rank([candidate(101)], entries, taste(entries));
-  assert.match(plain[0].reason.text, /6 Drama titles average 8.5\/10/);
+  assert.match(plain[0].reason.text, /Shares Drama.*“Watched 0”.*rated 8.5\/10/);
   assert.ok(
     model.genres[0].affinity >
       taste(favorite.map((e) => ({ ...e, cinemaJournal: { version: 1, status: 'watched' } })))
@@ -60,10 +60,11 @@ test('ratings and explicit favorites guide supported, factual reasons', () => {
   assert.equal(taste(lowFavorites).ready, true);
   assert.match(
     rank([candidate(101)], lowFavorites, taste(lowFavorites))[0].reason.text,
-    /Hall of Fame/
+    /your favorite/
   );
   const disliked = entries.map((e) => ({ ...e, rating: 3 }));
-  assert.equal(taste(disliked).ready, false);
+  assert.equal(taste(disliked).ready, true);
+  assert.ok(taste(disliked).genres[0].affinity < 0);
 });
 test('exclude all owned catalog identities while keeping the movie/series identity boundary', () => {
   const stored = [
