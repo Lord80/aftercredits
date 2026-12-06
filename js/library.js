@@ -16,6 +16,7 @@ function libraryCard(entry, layout) {
   const grid = layout === 'gallery';
   const card = element('li', 'library-card');
   card.dataset.film = entry.id;
+  card.dataset.viewing = watching(entry) ? 'watching' : planned(entry) ? 'planned' : 'watched';
   const open = element('button', 'open-card library-open');
   open.type = 'button';
   open.dataset.action = 'details';
@@ -42,7 +43,7 @@ function libraryCard(entry, layout) {
   const caption = element(
     'span',
     'library-caption',
-    [...(grid ? [year] : []), watching(entry) ? 'Currently watching' : '', genre, language]
+    [...(grid ? [year] : []), !grid && watching(entry) ? 'Currently watching' : '', genre, language]
       .filter(Boolean)
       .join(' · ') || (entry.tmdbId === null ? 'Manual entry' : 'Catalog entry')
   );
@@ -60,6 +61,10 @@ function libraryCard(entry, layout) {
   if (entry.rating === null) rating.textContent = viewingLabel(entry);
   if (grid) {
     if (entry.rating !== null) poster.append(rating);
+    else
+      poster.append(
+        element('span', 'viewing-marker', watching(entry) ? 'Watching' : 'Watch later')
+      );
   } else open.append(element('span', 'ledger-year', year || '—'), rating);
   const when = element('time', 'library-date', dateLabel.format(new Date(entry.added)));
   when.dateTime = entry.added;
@@ -179,7 +184,8 @@ export function createLibrary(results, onPage) {
           heart.setAttribute('aria-label', 'Favorite ' + entry.title);
           heart.setAttribute('aria-pressed', String(entry.cinemaJournal?.favorite === true));
           heart.append(icon('heart'));
-          record.node.append(heart);
+          if (layout === 'gallery') record.node.querySelector('.actions').prepend(heart);
+          else record.node.append(heart);
         }
         next.set(entry.id, record);
         return record.node;

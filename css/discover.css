@@ -552,7 +552,7 @@
     grid-column: 2;
     font-size: 33px;
     margin: 0;
-    align-self: center;
+    align-self: start;
   }
   .discover-feature .discover-reason,
   .discover-feature .discover-overview,
@@ -689,5 +689,77 @@
   .discover-feedback {
     margin: 4px 0 0;
     font-size: 12px;
+  }
+}
+
+/* Title typography is also the detail affordance; no duplicate action in the row. */
+.discover-title-link {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  line-height: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.discover-title-link:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
+  text-decoration-color: #9c7b6e;
+}
+.discover-title-link:focus-visible {
+  outline: 2px solid #315862;
+  outline-offset: 4px;
+  border-radius: 3px;
+}
+.route-view.discover-window[data-mode='you'] .discover-controls {
+  padding: 0;
+  min-height: 44px;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+.route-view.discover-window[data-mode='you'] .discover-controls label {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 9px;
+  font-size: 12px;
+}
+.route-view.discover-window[data-mode='you'] .discover-controls select {
+  width: auto;
+  min-width: 132px;
+}
+.discover-feature .discover-actions .discover-dismiss {
+  margin-left: auto;
+  padding-inline: 0;
+}
+.route-view .discover-print > .discover-dismiss {
+  padding-inline: 10px;
+}
+@media (max-width: 760px) {
+  .route-view.discover-window[data-mode='you'] .discover-controls {
+    margin: 0 0 14px;
+  }
+  .route-view .discover-feature .discover-actions {
+    align-items: center;
+    gap: 6px 12px;
+  }
+  .route-view .discover-feature .discover-actions .discover-dismiss {
+    font-size: 11px;
+  }
+  .route-view .discover-intro {
+    margin-bottom: 14px;
+  }
+  .route-view .discover-intro .discover-eyebrow {
+    display: none;
+  }
+  .route-view .discover-print .discover-caption {
+    padding: 12px;
   }
 }
