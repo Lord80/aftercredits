@@ -1,3 +1,4 @@
+import { enableViewingLifecycle } from '../js/lifecycle-config.js';
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { validEntry, watching, unfinished, favorite } from '../js/validation.js';
@@ -108,8 +109,13 @@ test('completion and confirmed correction preserve local identity, notes, added 
     assert.deepEqual(done[k], series[k]);
   assert.equal(JSON.parse(bytes.get(STORAGE_KEY)).version, 4);
   const before = bytes.get(STORAGE_KEY);
-  await assert.rejects(changeMovie({ id: done.id, originalEntry: done, ...back }), /upgrade/); // shipped flag is closed
-  assert.equal(bytes.get(STORAGE_KEY), before);
+  if (enableViewingLifecycle) {
+    await changeMovie({ id: done.id, originalEntry: done, ...back });
+    assert.ok(watching(snapshot().items[0]));
+  } else {
+    await assert.rejects(changeMovie({ id: done.id, originalEntry: done, ...back }), /upgrade/);
+    assert.equal(bytes.get(STORAGE_KEY), before);
+  }
 });
 test('catalog linking, refresh and replacement preserve every personal field and reject ambiguity', async () => {
   const before = bytes.get(STORAGE_KEY);

@@ -24,7 +24,9 @@ Phase 4B adds **Watchlist**, **Hall of Fame**, private notes, viewing dates and 
 
 The [Phase 5B perfection pass](docs/phase-5b/) refines direct title editing, journal forms, filter disclosure, touch controls and save feedback, with before-and-after captures and comparable browser measurements.
 
-Phase 6A.2B adds **Currently watching** for series and safe catalog refresh/link/correction in the shared editor. Watching writes stay disabled until migration 003 and the reviewed activation sequence are complete. [Lifecycle, compatibility and manual deployment](docs/phase-6a-2b/)
+Phase 6A.2B adds **Currently watching** for series and safe catalog refresh/link/correction in the shared editor. The configured deployment enables Watching after migration 003; other deployments must complete the reviewed activation sequence before enabling writes. [Lifecycle, compatibility and manual deployment](docs/phase-6a-2b/)
+
+**Fresh picks** rotates locally ranked recommendations, with device-only Not interested/Undo feedback. Explore preserves browsed selections, and Tonight’s Pick adds optional runtime, genre and continuing-series preferences without leaving the watchlist. [Phase 6A.2C implementation, verification and deployment](docs/phase-6a-2c/)
 
 ## What works
 
