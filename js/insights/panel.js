@@ -1,4 +1,5 @@
 import { analyze, periodLabel, stories, shareSummary } from './engine.js';
+import { counted } from '../counts.js';
 import { showDialog, hideDialog, arrive, timing } from '../motion.js';
 import { artwork, icon } from '../views.js';
 import { assertScope } from '../cloud/scope.js';
@@ -47,10 +48,11 @@ function styles() {
 }
 function coverage() {
   return (
+    'Viewing dates recorded for ' +
     report.coverage.dated +
     ' of ' +
-    report.coverage.total +
-    ' watched titles have viewing dates.' +
+    counted(report.coverage.total, 'watched title') +
+    '.' +
     (period === 'all' ? '' : ' Undated titles are outside this period.')
   );
 }
@@ -159,7 +161,8 @@ function tasteMap() {
       'data-tone': i,
     });
     const title = svg('title', {});
-    title.textContent = g.label + ' · ' + g.count + ' titles · ' + g.average.toFixed(1) + '/10';
+    const summary = counted(g.count, 'title') + ' · ' + g.average.toFixed(1) + '/10';
+    title.textContent = g.label + ' · ' + summary;
     dot.append(title);
     chart.append(dot);
     const b = button(g.label, () => discover({ genres: [g.key] }), 'map-key');
@@ -168,12 +171,12 @@ function tasteMap() {
       'aria-label',
       g.label +
         ', ' +
-        g.count +
-        ' watched titles, average ' +
+        counted(g.count, 'watched title') +
+        ', average ' +
         g.average.toFixed(1) +
         ' out of ten. Open collection.'
     );
-    b.append(el('small', '', g.count + ' titles · ' + g.average.toFixed(1) + '/10'));
+    b.append(el('small', '', summary));
     b.onmouseenter = b.onfocus = () => dot.setAttribute('r', '13');
     b.onmouseleave = b.onblur = () => dot.setAttribute('r', '8');
     legend.append(b);
@@ -191,16 +194,23 @@ function tasteMap() {
   );
   return wrap;
 }
+function sampleLabel() {
+  return el(
+    'p',
+    'sample-label',
+    report.dna.confidence + ' · ' + counted(report.total, 'watched title')
+  );
+}
 function renderDNA() {
   const spread = el('div', 'atlas-spread');
   const left = el('section', 'dna-intro');
   left.append(
     heading('CINEMA DNA / ' + report.label, report.dna.name, report.dna.line),
-    el('p', 'sample-label', report.dna.confidence + ' · ' + report.total + ' watched titles')
+    sampleLabel()
   );
   const stats = el('div', 'atlas-numbers');
   stats.append(
-    metric(report.movie, 'Movies'),
+    metric(report.movie, report.movie === 1 ? 'Movie' : 'Movies'),
     metric(report.tv, 'TV series'),
     metric(report.average === null ? '—' : report.average.toFixed(1), 'Average / 10')
   );
@@ -216,7 +226,9 @@ function renderDNA() {
   else left.append(el('p', 'atlas-copy', report.dna.ratingHabit));
   if (report.favorites.length)
     left.append(
-      button(report.favorites.length + ' personal favorites →', () => discover({}, 'favorites'))
+      button(counted(report.favorites.length, 'personal favorite') + ' →', () =>
+        discover({}, 'favorites')
+      )
     );
 
   const why = el('details', 'atlas-method');
@@ -232,12 +244,13 @@ function renderDNA() {
     el(
       'p',
       '',
-      report.coverage.genre +
-        ' titles have genres, ' +
-        report.coverage.release +
-        ' have release dates, and ' +
-        report.coverage.language +
-        ' have a specific original language. Rating preference requires three titles per genre.'
+      'Genre data for ' +
+        counted(report.coverage.genre, 'title') +
+        ', release dates for ' +
+        counted(report.coverage.release, 'title') +
+        ' and original languages for ' +
+        counted(report.coverage.language, 'title') +
+        '. Rating preference requires three titles per genre.'
     )
   );
   left.append(why);
@@ -288,7 +301,7 @@ function renderViewing() {
   const ratings = chartSection(
     'Your personal scale',
     report.total
-      ? report.total + ' ratings · average ' + report.average.toFixed(1) + ' / 10'
+      ? counted(report.total, 'rating') + ' · average ' + report.average.toFixed(1) + ' / 10'
       : 'Your ratings will appear here.'
   );
   const histogram = el('div', 'rating-histogram'),
@@ -300,7 +313,7 @@ function renderViewing() {
       'rating-column'
     );
     b.disabled = !r.count;
-    b.setAttribute('aria-label', r.rating + ' out of 10, ' + r.count + ' titles');
+    b.setAttribute('aria-label', r.rating + ' out of 10, ' + counted(r.count, 'title'));
     const count = el('small', '', r.count || ''),
       track = el('span', 'rating-track'),
       fill = el('i');
@@ -322,8 +335,8 @@ function renderViewing() {
   const genres = chartSection(
     'Worlds you return to',
     'Counts include every genre of a multi-genre title. ' +
-      (report.total - report.coverage.genre) +
-      ' titles have no genre.'
+      counted(report.total - report.coverage.genre, 'title has', 'titles have') +
+      ' no genre.'
   );
   genres.append(bars(report.genres, report.total, (g) => ({ genres: [g.key] })));
   const preference = el('p', 'genre-preference');
@@ -339,7 +352,8 @@ function renderViewing() {
   genres.append(preference);
   const decades = chartSection(
     'Across release eras',
-    report.total - report.coverage.release + ' titles have no release date.'
+    counted(report.total - report.coverage.release, 'title has', 'titles have') +
+      ' no release date.'
   );
   decades.append(
     bars(report.decades, report.total, (g) => ({
@@ -349,9 +363,8 @@ function renderViewing() {
   );
   const languages = chartSection(
     'Original languages',
-    report.total -
-      report.coverage.language +
-      ' titles have no specific original language. Undetermined, multiple-language and nonlinguistic codes are excluded from diversity counts.'
+    counted(report.total - report.coverage.language, 'title has', 'titles have') +
+      ' no specific original language. Undetermined, multiple-language and nonlinguistic codes are excluded from diversity counts.'
   );
   languages.append(bars(report.languages, report.total, (g) => ({ languages: [g.key] })));
   const activity = chartSection(
@@ -364,7 +377,7 @@ function renderViewing() {
   );
   const log = el('ol', 'activity-log');
   for (const row of report.activity.slice(-12))
-    log.append(el('li', '', row.label + ' · ' + row.count + ' titles'));
+    log.append(el('li', '', row.label + ' · ' + counted(row.count, 'title')));
   activity.append(log);
   if (!report.activity.length)
     activity.append(
@@ -383,8 +396,8 @@ function renderViewing() {
     el(
       'p',
       '',
-      report.watchlist.movie +
-        ' movies · ' +
+      counted(report.watchlist.movie, 'movie') +
+        ' · ' +
         report.watchlist.tv +
         ' series' +
         (report.watchlist.watching ? ' · ' + report.watchlist.watching + ' currently watching' : '')
@@ -450,10 +463,7 @@ function renderWrapped() {
   stage.append(words);
   if (['favorites', 'highlights'].includes(story.key))
     stage.append(posters(story.key === 'favorites' ? report.favorites : report.highest));
-  if (story.key === 'dna')
-    stage.append(
-      el('p', 'sample-label', report.dna.confidence + ' · ' + report.total + ' watched titles')
-    );
+  if (story.key === 'dna') stage.append(sampleLabel());
   if (story.key === 'final')
     stage.append(
       button('Download share card', share, 'button primary'),

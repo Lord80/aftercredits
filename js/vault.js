@@ -1,4 +1,5 @@
 import { owner } from './cloud/scope.js';
+import { counted } from './counts.js';
 import { snapshot, STORAGE_KEY, LEGACY_KEY, withLock } from './collection.js';
 import { MAX_BYTES, viewingLabel } from './validation.js';
 import { download } from './download.js';
@@ -86,7 +87,7 @@ function drawHistory() {
   for (const copy of history) {
     const button = node(
       'button',
-      date.format(new Date(copy.at)) + ' · ' + copy.entries.length + ' titles'
+      date.format(new Date(copy.at)) + ' · ' + counted(copy.entries.length, 'title')
     );
     button.className = 'button secondary';
     button.addEventListener('click', () => {

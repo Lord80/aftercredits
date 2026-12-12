@@ -1,7 +1,7 @@
 import { configured, details, imageUrl, search } from './catalog.js';
 import { arrive, canMove, focusPrint, timing } from './motion.js';
 import { viewingLabel } from './validation.js';
-import { artwork, resultButton } from './views.js';
+import { artwork, catalogHints, resultButton } from './views.js';
 
 const get = (id) => document.getElementById(id);
 const query = get('catalog-query'),
@@ -19,6 +19,9 @@ function cancel() {
   clearTimeout(timer);
   controller?.abort();
 }
+function setReady(ready) {
+  get('save').disabled = get('save-another').disabled = !ready;
+}
 function resetResults() {
   cancel();
   picked = null;
@@ -35,7 +38,7 @@ function resetResults() {
   delete status.dataset.loading;
   delete status.dataset.error;
   status.textContent = '';
-  get('save').disabled = mode === 'lookup';
+  setReady(mode !== 'lookup');
 }
 function setMode(value) {
   mode = value;
@@ -69,8 +72,9 @@ function schedule() {
         ? 'Choose the matching title.'
         : 'No titles found. Try the original title or a different spelling.';
       const batch = document.createDocumentFragment();
+      const hints = catalogHints(hits);
       for (const item of hits) {
-        const button = resultButton(item);
+        const button = resultButton(item, false, hints.get(item));
         const existing = callbacks.findSaved?.(item);
         if (existing) {
           const tag = document.createElement('small');
@@ -80,7 +84,7 @@ function schedule() {
               : viewingLabel(existing) + ' · already in your archive';
           button.querySelector('.match-info').append(tag);
         }
-        button.addEventListener('click', () => choose(item, button));
+        button.addEventListener('click', () => choose(item, button, hints.get(item)));
         batch.append(button);
       }
       list.append(batch);
@@ -106,7 +110,7 @@ function schedule() {
     }
   }, 300);
 }
-async function choose(item, button) {
+async function choose(item, button, hint) {
   const existing = callbacks.findSaved?.(item);
   if (managing && existing && existing.id !== editing.id) {
     get('form-error').textContent =
@@ -124,7 +128,7 @@ async function choose(item, button) {
   const panel = get('picked');
   panel.hidden = false;
   get('lookup-fields').hidden = true;
-  const selected = resultButton(item, true);
+  const selected = resultButton(item, true, hint);
   const change = document.createElement('span');
   change.className = 'change-match';
   change.textContent = managing === 'refresh' ? 'Refresh preview' : 'Change selection';
@@ -201,7 +205,7 @@ async function choose(item, button) {
     }
   }
   delete status.dataset.loading;
-  get('save').disabled = !picked;
+  setReady(Boolean(picked));
   if (!managing) callbacks.selected?.(picked);
 }
 get('lookup-mode').addEventListener('click', () => {
@@ -251,7 +255,7 @@ export function startPicker(mediaType, isEdit, options = {}) {
   get('add-type').hidden = isEdit;
   get('lookup-mode').disabled = !configured;
   get('connection-note').hidden = configured;
-  setMode(!isEdit && (configured || options.match) ? 'lookup' : 'manual');
+  setMode(!isEdit && !options.manual && (configured || options.match) ? 'lookup' : 'manual');
   if (!isEdit && options.match) choose(options.match);
 }
 export function focusPicker() {

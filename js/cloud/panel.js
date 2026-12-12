@@ -164,7 +164,7 @@ function updateStatus() {
   const label = body.querySelector('.cloud-state');
   if (dialog.hidden || !label) return;
   let title = 'Saved on this device';
-  let note = 'Your guest journal is local to this browser.';
+  let note = 'Guest titles stay in this browser. Download a backup before clearing site data.';
   let retry = false,
     review = false,
     diagnostic = '';

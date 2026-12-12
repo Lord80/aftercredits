@@ -101,9 +101,17 @@ export function persistEntries(next) {
     guestVersion = version;
   }
 }
-function write(next, changes = 0) {
-  if (owner) {
-    persistEntries(next);
+function write(next, changes = 0, requirePersistence = false) {
+  if (owner || requirePersistence) {
+    // A batch save clears the draft. Only do that after durable local storage succeeds.
+    if (memoryOnly)
+      throw new Error('Title not saved. Use the primary save button to keep it only in this tab.');
+    try {
+      persistEntries(next);
+    } catch (error) {
+      if (owner || !['QuotaExceededError', 'SecurityError'].includes(error.name)) throw error;
+      throw new Error('Could not save in this browser. Check available storage and try again.');
+    }
     items = next;
     if (changes) noteChanges(changes);
     return;
@@ -162,6 +170,7 @@ export function changeMovie({
   originalEntry,
   journal,
   catalogUpdate,
+  requirePersistence,
 }) {
   return withLock(() => {
     read();
@@ -267,7 +276,7 @@ export function changeMovie({
       // Validate the new record before touching storage. Historical reader
       // compatibility stays unchanged; never rewrite or discard older entries.
       requireEntries([entry]);
-      write([entry, ...items], 1);
+      write([entry, ...items], 1, requirePersistence);
       return newId;
     }
   });

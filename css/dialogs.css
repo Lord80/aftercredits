@@ -175,7 +175,7 @@ dialog h2 {
   min-height: 38px;
   padding: 4px 0;
   background: transparent;
-  color: #4a6262;
+  color: #294951;
   font-size: 13px;
   border-bottom: 2px solid transparent;
   font-weight: 500;
@@ -187,6 +187,16 @@ dialog h2 {
 }
 .mode-switch button:hover {
   color: #152e34;
+}
+#log-confirmation {
+  margin-left: auto;
+  align-self: center;
+  color: #214b45;
+  font-size: 12px;
+  font-weight: 600;
+}
+#log-confirmation:not(:empty)::before {
+  content: '✓ ';
 }
 .text-field {
   width: 100%;
@@ -223,7 +233,7 @@ dialog h2 {
 .help {
   font-size: 13px;
   line-height: 1.45;
-  color: #405a5b;
+  color: #294951;
   margin: 9px 0;
 }
 .help:empty {
@@ -315,8 +325,11 @@ dialog h2 {
   letter-spacing: -0.025em;
 }
 .match-info small {
-  font: 10px/1.35 var(--mono);
-  color: #3b5965;
+  font: 11px/1.4 var(--mono);
+  color: #294951;
+}
+.match-info .match-hint {
+  font: 12px/1.4 'DM Sans', sans-serif;
 }
 #matches .match > .icon {
   position: absolute;
@@ -1010,6 +1023,7 @@ dialog h2 {
 .editor-foot {
   border: 0;
   border-top: 1px solid var(--product-rule);
+  flex-wrap: wrap;
   justify-content: end;
   gap: 8px;
   padding: 14px 0 0;
@@ -1025,6 +1039,17 @@ dialog h2 {
   border: 0;
   background: none;
   box-shadow: none;
+}
+#save-another:disabled,
+#save:disabled {
+  opacity: 0.65;
+  box-shadow: none;
+}
+.editor-foot .sheet-actions:has(#save-another:not([hidden])) [data-dismiss] {
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+  color: #264651;
 }
 #matches {
   max-height: min(315px, 38dvh);
@@ -1057,8 +1082,26 @@ dialog h2 {
   .editor-foot {
     margin: 5px 0 0;
   }
+  .editor-foot .sheet-actions:has(#save-another:not([hidden])) {
+    width: 100%;
+    gap: 6px;
+  }
+  #editor .sheet-actions:has(#save-another:not([hidden])) .button {
+    padding: 5px 8px;
+    font-size: 12px;
+    line-height: 1.3;
+  }
+  #editor .sheet-actions:has(#save-another:not([hidden])) [data-dismiss] {
+    margin-right: auto;
+    padding-inline: 2px;
+    min-width: 44px;
+  }
+  .mode-switch {
+    gap: 10px;
+  }
   #matches {
     max-height: min(218px, 28dvh);
+    margin-inline: 0;
   }
   .detail-scroll {
     grid-template-columns: minmax(0, 1fr);
@@ -1156,26 +1199,31 @@ dialog h2 {
 #editor[data-short] .field-label {
   margin-bottom: 4px;
 }
-#editor[data-short] #matches {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+/* Keep distinguishing text beside the artwork, visible before scrolling. */
+#matches:has(.match-hint) {
+  --match-width: 240px;
+  --match-poster: 48px;
+}
+:is(#editor[data-short] #matches, #matches:has(.match-hint)) {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--match-width, 190px)), 1fr));
   gap: 3px 8px;
   margin-top: 4px;
 }
-#editor[data-short] #matches .match {
+:is(#editor[data-short] #matches, #matches:has(.match-hint)) .match {
   display: grid;
-  grid-template-columns: 35px minmax(0, 1fr) auto;
+  grid-template-columns: var(--match-poster, 35px) minmax(0, 1fr) auto;
   align-items: center;
   gap: 9px;
   padding: 4px 5px;
   border-bottom: 1px solid var(--hairline);
   border-radius: 5px;
 }
-#editor[data-short] #matches .match > .icon {
+:is(#editor[data-short] #matches, #matches:has(.match-hint)) .match > .icon {
   position: static;
   width: 17px;
   height: 17px;
 }
-#editor[data-short] #matches .match-info strong {
+:is(#editor[data-short] #matches, #matches:has(.match-hint)) .match-info strong {
   font-size: 19px;
 }
 @media (max-width: 430px) {

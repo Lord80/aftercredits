@@ -1,5 +1,6 @@
 import { requireEntries, unfinished, watching, favorite, validDate } from '../validation.js';
 import { languageLabel } from '../discovery.js';
+import { counted } from '../counts.js';
 
 const monthLabel = new Intl.DateTimeFormat('en', {
   month: 'long',
@@ -90,8 +91,8 @@ function profile(report) {
         'A collection shaped by ' +
         total +
         ' individual ratings and ' +
-        favorites.length +
-        ' chosen favorites.';
+        counted(favorites.length, 'chosen favorite') +
+        '.';
     }
   }
   const confidence =
@@ -208,8 +209,8 @@ export function stories(r) {
       eyebrow: 'Your viewing journey',
       title: String(r.total),
       body:
-        r.movie +
-        ' movies. ' +
+        counted(r.movie, 'movie') +
+        '. ' +
         r.tv +
         ' TV series. ' +
         (r.period === 'all'
@@ -222,8 +223,8 @@ export function stories(r) {
         eyebrow: 'The worlds you return to',
         title: r.genres[0].label,
         body:
-          r.genres[0].count +
-          ' watched titles include this genre. Multi-genre titles appear in each of their genres.',
+          counted(r.genres[0].count, 'watched title includes', 'watched titles include') +
+          ' this genre. Multi-genre titles appear in each of their genres.',
       });
     if (r.languages.length)
       chapters.push({
@@ -239,14 +240,14 @@ export function stories(r) {
       key: 'ratings',
       eyebrow: 'Your personal scale',
       title: r.average.toFixed(1) + ' / 10',
-      body: r.dna.ratingHabit + ' ' + r.total + ' personal ratings.',
+      body: r.dna.ratingHabit + ' ' + counted(r.total, 'personal rating') + '.',
     });
     if (r.favorites.length)
       chapters.push({
         key: 'favorites',
         eyebrow: 'The ones you chose to keep close',
         title: 'Your Hall of Fame.',
-        body: r.favorites.length + ' explicitly chosen favorites in this selection.',
+        body: counted(r.favorites.length, 'explicitly chosen favorite') + ' in this selection.',
       });
     else
       chapters.push({

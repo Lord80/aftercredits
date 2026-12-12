@@ -103,7 +103,8 @@ export function createLibrary(results, onPage) {
     groupLength,
     section,
     shelf = 'watched',
-    journal = false
+    journal = false,
+    emptyGuest = false
   ) {
     const screening = layout === 'screening',
       size = pageSizes[layout];
@@ -133,9 +134,9 @@ export function createLibrary(results, onPage) {
     else surface.style.removeProperty('--frames');
     const previous = screening ? positions(results) : null;
     if (!entries.length) {
-      const state = section + shelf + (groupLength ? '-search' : '-empty');
+      const state = section + shelf + (groupLength ? '-search' : emptyGuest ? '-guest' : '-empty');
       if (results.firstElementChild?.dataset.state !== state) {
-        const panel = emptyState(Boolean(groupLength), section, shelf);
+        const panel = emptyState(Boolean(groupLength), section, shelf, emptyGuest);
         panel.dataset.state = state;
         results.replaceChildren(panel);
         reveal(results, new Map());

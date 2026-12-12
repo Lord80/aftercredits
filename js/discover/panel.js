@@ -1,5 +1,6 @@
 import { configured, details, imageUrl, validatedItem } from '../catalog.js';
 import { artwork, icon, presentDetails } from '../views.js';
+import { counted } from '../counts.js';
 import { changeMovie, journalReady, lifecycleReady } from '../collection.js';
 import { assertScope } from '../cloud/scope.js';
 import { planned, unfinished } from '../validation.js';
@@ -307,7 +308,7 @@ async function load(retry = false) {
     context.initialized = true;
     announce(
       keys.length
-        ? keys.length + ' ' + (mode === 'you' ? 'fresh picks ready.' : 'more titles ready.')
+        ? counted(keys.length, mode === 'you' ? 'fresh pick' : 'more title') + ' ready.'
         : context.source.canFetch()
           ? 'No new eligible titles in this batch. Try ' +
             (mode === 'you' ? 'Fresh picks' : 'More titles') +
@@ -786,7 +787,7 @@ function render() {
       context.visible.length >= 60 ||
       (!nextRows().length && !context.source.canFetch());
     tail.append(
-      el('p', '', rows.length + ' titles in this selection · up to 60 per selection.'),
+      el('p', '', counted(rows.length, 'title') + ' in this selection · up to 60 per selection.'),
       more
     );
   } else {

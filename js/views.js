@@ -1,4 +1,5 @@
-import { viewingLabel, watching, positiveFact, releaseStatuses } from './validation.js';
+import { titleKey, viewingLabel, watching, positiveFact, releaseStatuses } from './validation.js';
+import { languageLabel } from './discovery.js';
 import { imageUrl } from './catalog.js';
 export const dateLabel = new Intl.DateTimeFormat(undefined, {
   year: 'numeric',
@@ -104,7 +105,50 @@ export function movieRow(movie) {
   card.append(open, bottom);
   return card;
 }
-export function resultButton(item, selected = false) {
+// Keep disambiguation local to the visible results, separate from saved metadata.
+export function catalogHints(items) {
+  const groups = new Map();
+  for (const item of items) {
+    const { title, releaseDate } = item.metadata;
+    const key = [item.mediaType, releaseDate?.slice(0, 4) || '', titleKey(title)].join(':');
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(item);
+  }
+  const hints = new Map();
+  for (const group of groups.values()) {
+    if (group.length < 2) continue;
+    const labels = group.map(({ metadata: m }) => {
+      const original = m.originalTitle && titleKey(m.originalTitle) !== titleKey(m.title);
+      return [
+        original && excerpt(m.originalTitle, 50),
+        m.originalLanguage && languageLabel(m.originalLanguage),
+        m.releaseDate && releaseLabel.format(new Date(m.releaseDate + 'T00:00:00Z')),
+      ]
+        .filter(Boolean)
+        .join(' · ');
+    });
+    const summaries = labels.map((label, i) => {
+      if (label && labels.indexOf(label) === labels.lastIndexOf(label)) return label;
+      return [label, excerpt(group[i].metadata.overview, 84)].filter(Boolean).join(' — ');
+    });
+    group.forEach((item, i) => {
+      const hint = summaries[i];
+      const ambiguous = !hint || summaries.indexOf(hint) !== summaries.lastIndexOf(hint);
+      hints.set(item, ambiguous ? [hint, 'TMDB ' + item.tmdbId].filter(Boolean).join(' · ') : hint);
+    });
+  }
+  return hints;
+}
+function excerpt(text = '', limit) {
+  const chars = Array.from(
+    text
+      .trim()
+      .replace(/\s+/g, ' ')
+      .slice(0, limit * 2 + 1)
+  );
+  return chars.length > limit ? chars.slice(0, limit).join('') + '…' : chars.join('');
+}
+export function resultButton(item, selected = false, hint = '') {
   const button = el('button', 'match');
   button.type = 'button';
   const text = el('span', 'match-info');
@@ -113,12 +157,13 @@ export function resultButton(item, selected = false) {
     el('strong', '', item.metadata.title),
     el('small', '', date + ' · ' + (item.mediaType === 'tv' ? 'TV series' : 'Movie'))
   );
+  if (hint) text.append(el('small', 'match-hint', hint));
   const poster = artwork(item.metadata.posterPath, 'w185', item.mediaType, item.metadata.title);
   button.append(poster, text);
   if (!selected) button.append(icon('next'));
   return button;
 }
-export function emptyState(searching, type, shelf = 'watched') {
+export function emptyState(searching, type, shelf = 'watched', emptyGuest = false) {
   const panel = el('div', searching ? 'no-match' : 'empty');
   const movie = type === 'movie';
   const content = el('div', 'empty-text');
@@ -140,7 +185,12 @@ export function emptyState(searching, type, shelf = 'watched') {
         : movie
           ? 'Give a movie a rating to start your collection.'
           : 'Save a series you’ve watched and give it a rating.';
-  content.append(el('h3', '', heading), el('p', '', copy));
+  const description = el('p', '', copy);
+  if (emptyGuest && !searching && shelf !== 'favorites')
+    description.append(
+      el('span', '', 'Guest titles stay in this browser. Clearing site data removes them.')
+    );
+  content.append(el('h3', '', heading), description);
   const button = el('button', 'button ' + (searching ? 'secondary' : 'empty-button'));
   if (searching) {
     button.dataset.clear = '';

@@ -796,7 +796,13 @@ body:has(#editor[open], #confirm[open]) .dock {
 }
 .empty-text p {
   font-size: 14px;
-  color: #d4e4ea;
+  line-height: 1.55;
+  color: inherit;
+}
+.empty-text p span {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.94em;
 }
 .empty-text button {
   border-radius: 24px;
@@ -990,13 +996,15 @@ body:has(#editor[open], #confirm[open]) .dock {
     width: 100%;
   }
   .empty-text {
-    grid-template-columns: 1fr auto;
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .empty-text button {
+    grid-area: auto;
+    justify-self: start;
   }
   .empty-text h3 {
     font-size: 25px;
-  }
-  .empty-text p {
-    font-size: 12px;
   }
   .empty,
   .no-match {
@@ -1047,15 +1055,6 @@ body:has(#editor[open], #confirm[open]) .dock {
   }
 }
 @media (max-width: 365px) {
-  .empty-text {
-    grid-template-columns: 1fr;
-    gap: 4px;
-  }
-  .empty-text button {
-    grid-column: auto;
-    grid-row: auto;
-    justify-self: start;
-  }
   .sort > .icon:first-child {
     display: none;
   }

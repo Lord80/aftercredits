@@ -45,6 +45,24 @@ test('empty, small and planned archives never invent taste, ratings or history',
   assert.equal(r.dna.name, 'Opening chapter');
   assert.throws(() => analyze([film(3, { rating: null })]));
 });
+test('Wrapped agrees with the number of movies, genre titles, ratings and favorites', () => {
+  const rows = [film(1, { metadata: meta(), cinemaJournal: journal('', { favorite: true }) })];
+  const copy = () =>
+    stories(analyze(rows))
+      .map((s) => s.body)
+      .join(' ');
+  const one = copy();
+  for (const phrase of [
+    '1 movie.',
+    '1 watched title includes',
+    '1 personal rating.',
+    '1 explicitly chosen favorite in',
+  ])
+    assert.ok(one.includes(phrase), phrase);
+  rows.push(film(2, { metadata: meta() }));
+  assert.match(copy(), /2 movies\..*2 watched titles include.*2 personal ratings\./);
+});
+
 test('genre deduplication, exact half-point bins, means and unknown metadata', () => {
   const input = [
     film(1, { metadata: meta([18, 18, 12]), rating: 8 }),

@@ -1,4 +1,4 @@
-import { validateCatalogFacts, validateMetadata, validType } from './validation.js';
+import { identity, validateCatalogFacts, validateMetadata, validType } from './validation.js';
 import { catalogOrigin } from './config.js';
 
 export const configured = Boolean(catalogOrigin);
@@ -21,17 +21,19 @@ export async function search(type, q, signal) {
   const data = await request('/search', { type, q }, signal);
   if (!Array.isArray(data?.results) || data.results.length > 20)
     throw new Error('TMDB returned an unreadable response.');
-  const results = [];
+  const results = new Map();
   for (const item of data.results) {
     try {
-      results.push(validatedItem(item, type));
+      const hit = validatedItem(item, type);
+      const key = identity(hit);
+      if (!results.has(key)) results.set(key, hit);
     } catch {
       // A malformed hit must not poison the collection or hide other usable titles.
     }
   }
-  if (data.results.length && !results.length)
+  if (data.results.length && !results.size)
     throw new Error('TMDB returned an unreadable response. Try again shortly.');
-  return results;
+  return [...results.values()];
 }
 export async function details(item, signal) {
   const data = await request('/details', { type: item.mediaType, id: item.tmdbId }, signal);
