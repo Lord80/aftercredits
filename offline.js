@@ -8,7 +8,7 @@ const scope = self.registration.scope;
 const cachePrefix = 'aftercredits-shell:' + scope + ':';
 const cacheName =
   cachePrefix +
-  '6a.3-craft.2:' +
+  '6b.2a-everyday.1:' +
   projectUrl +
   ':' +
   publishableKey +
@@ -41,6 +41,7 @@ const paths = [
   './worker/options.mjs',
   ...[
     'app',
+    'counts',
     'logging',
     'search/engine',
     'search/panel',

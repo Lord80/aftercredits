@@ -1,4 +1,5 @@
 import { loggingFields, savedCatalog } from './logging.js';
+import { counted } from './counts.js';
 import { createRouter, parseRoute } from './router.js';
 import { owner, configured, reloadScope, session, sessionKey } from './cloud/scope.js';
 import { setupJournalLeaf } from './journal.js';
@@ -52,6 +53,9 @@ const confirm = byId('confirm');
 const title = byId('title');
 const rating = byId('rating');
 const formError = byId('form-error');
+const saveAnother = byId('save-another');
+const logConfirmation = byId('log-confirmation');
+let confirmationTimer;
 let movies = [];
 let section = 'movie';
 let activePage = parseRoute(location.hash).page;
@@ -147,7 +151,8 @@ function drawPage() {
       groupEntries[section].length,
       section,
       shelf,
-      journalReady()
+      journalReady(),
+      !owner && !movies.length
     );
   } finally {
     drawing = false;
@@ -204,6 +209,7 @@ function refresh(state = snapshot()) {
   watchedCount.movie = watched.filter((e) => e.mediaType === 'movie').length;
   watchedCount.tv = watched.length - watchedCount.movie;
   statistic(byId('total'), watched.length, (n) => String(Math.round(n)).padStart(2, '0'));
+  byId('total-label').textContent = watched.length === 1 ? 'Title watched' : 'Titles watched';
   const mean = watched.length
     ? watched.reduce((sum, film) => sum + film.rating, 0) / watched.length
     : null;
@@ -239,8 +245,8 @@ function render() {
         ? 'The ones you chose to keep closest.'
         : 'The stories you keep coming back to.';
   byId('planned-count').textContent =
-    movies.filter((e) => unfinished(e) && e.mediaType === 'movie').length +
-    ' movies · ' +
+    counted(movies.filter((e) => unfinished(e) && e.mediaType === 'movie').length, 'movie') +
+    ' · ' +
     movies.filter((e) => unfinished(e) && e.mediaType === 'tv').length +
     ' series to finish';
   byId('watchlist-states').hidden =
@@ -370,8 +376,18 @@ function openPanel(action, film, button, context = {}) {
     byId('keep').focus();
     return;
   }
-  duplicateId = null;
-  byId('open-duplicate').hidden = true;
+  prepareEditor(action, film, context);
+  showDialog(editor, button);
+  if (action === 'watched') rating.focus({ preventScroll: true });
+  else if (action === 'journal') byId('notes-input').focus({ preventScroll: true });
+  else focusPicker();
+}
+
+function prepareEditor(action, film, context) {
+  clearTimeout(confirmationTimer);
+  logConfirmation.textContent = '';
+  saveAnother.hidden = Boolean(film);
+  clearDuplicate();
   contextualLogging = Boolean(context.preservePage || action === 'watched' || action === 'journal');
   const destination =
     action === 'watched'
@@ -399,18 +415,32 @@ function openPanel(action, film, button, context = {}) {
   formError.textContent = '';
   title.removeAttribute('aria-invalid');
   highlightRating();
-  startPicker(film?.mediaType ?? context.match?.mediaType ?? section, Boolean(film), {
-    entry: film,
-    match: context.match,
-    findSaved: (item) => savedCatalog(item, snapshot().items),
-    selected: adoptSavedSelection,
-  });
+  startPicker(
+    film?.mediaType ?? context.match?.mediaType ?? context.mediaType ?? section,
+    Boolean(film),
+    {
+      entry: film,
+      match: context.match,
+      manual: context.manual,
+      findSaved: (item) => savedCatalog(item, snapshot().items),
+      selected: adoptSavedSelection,
+    }
+  );
   updateDestinations();
   fitEditor();
-  showDialog(editor, button);
-  if (action === 'watched') rating.focus({ preventScroll: true });
-  else if (action === 'journal') byId('notes-input').focus({ preventScroll: true });
-  else focusPicker();
+}
+
+function continueLogging(picked) {
+  prepareEditor('add', null, {
+    mediaType: picked.mediaType,
+    manual: !picked.match,
+    status: destination(),
+    preservePage: contextualLogging,
+  });
+  editor.scrollTop = editor.querySelector('.editor-body').scrollTop = 0;
+  focusPicker();
+  logConfirmation.textContent = 'Saved';
+  confirmationTimer = setTimeout(() => (logConfirmation.textContent = ''), 2500);
 }
 
 function logCatalog(item, caller, status = 'watched') {
@@ -615,25 +645,37 @@ function feedback(message) {
 async function submit(event) {
   event.preventDefault();
   if (busy) return;
-  busy = true;
   const dialog = event.target.closest('dialog');
   const deleting = dialog === confirm;
   const action = deleting ? 'delete' : subject ? 'edit' : 'add';
-  const submitButton = event.target.querySelector('[type="submit"]');
+  const submitButton = event.submitter ?? event.target.querySelector('[type="submit"]');
+  const another = submitButton === saveAnother;
+  if (
+    !dialog.open ||
+    submitButton.disabled ||
+    (another && (action !== 'add' || saveAnother.hidden))
+  )
+    return;
+  busy = true;
+  let navigateTo;
   const restingLabel = submitButton.textContent;
   const later = isLater(),
     detailReturn = returnDetailId,
     detailCaller = opener;
   // A contended archive lock must not look like an unresponsive Save button.
   function pending(value) {
+    if (!value && !event.target.hasAttribute('aria-busy')) return;
     if (value) event.target.setAttribute('aria-busy', 'true');
     else event.target.removeAttribute('aria-busy');
-    submitButton.disabled = value;
     submitButton.textContent = value ? (deleting ? 'Removing…' : 'Saving…') : restingLabel;
-    for (const control of dialog.querySelectorAll('[data-dismiss]')) control.disabled = value;
+    for (const control of dialog.querySelectorAll(
+      '[data-dismiss], [type="submit"], #open-duplicate'
+    ))
+      control.disabled = value;
     if (!deleting) dialog.querySelector('.editor-body').inert = value;
   }
   try {
+    logConfirmation.textContent = '';
     const picked = deleting ? {} : selection();
     const fields = deleting
       ? {}
@@ -654,9 +696,16 @@ async function submit(event) {
       action,
       id: subject,
       originalEntry,
+      requirePersistence: another,
       ...picked,
       ...fields,
     });
+    if (another) {
+      pending(false);
+      refresh();
+      continueLogging(picked);
+      return;
+    }
     await closePanel(dialog, () => {
       if (deleting) removeFrame(opener?.closest('[data-film]'));
       else {
@@ -673,10 +722,7 @@ async function submit(event) {
       if (action === 'edit') editedFrame(subject);
     });
     restoreDetail(detailReturn, detailCaller);
-    if (action === 'add' && !contextualLogging) {
-      busy = false;
-      await router.navigate(later ? '/watchlist' : '/library');
-    }
+    if (action === 'add' && !contextualLogging) navigateTo = later ? '/watchlist' : '/library';
     feedback(
       {
         add: later ? 'Saved to your watchlist.' : 'Title added to your collection.',
@@ -711,6 +757,8 @@ async function submit(event) {
     pending(false);
     busy = false;
   }
+  // Navigation can outlive the dialog. Finish all cleanup before Add can reopen it.
+  if (navigateTo) await router.navigate(navigateTo);
 }
 
 document.addEventListener('click', async (event) => {

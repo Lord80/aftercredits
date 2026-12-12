@@ -3,7 +3,7 @@ import { configured, search, details } from '../catalog.js';
 import { changeMovie, journalReady, lifecycleReady } from '../collection.js';
 import { assertScope } from '../cloud/scope.js';
 import { planned, unfinished, viewingLabel, favorite } from '../validation.js';
-import { artwork, icon } from '../views.js';
+import { artwork, catalogHints, icon } from '../views.js';
 import { showDialog, hideDialog } from '../motion.js';
 const el = (tag, cls, text) => {
   const n = document.createElement(tag);
@@ -66,7 +66,7 @@ async function handoff(item, action) {
   if (action === 'view' && current) options.view(current, trigger);
   else options.log(current || item, trigger);
 }
-function row(item, external = false) {
+function row(item, external = false, hint) {
   const existing = external ? savedCatalog(item, options.entries()) : item;
   const title = existing?.title || item.metadata.title;
   const r = el('article', 'search-result');
@@ -88,7 +88,8 @@ function row(item, external = false) {
     );
   if (existing && favorite(existing)) facts.push('Favorite');
   copy.append(heading, el('p', '', facts.filter(Boolean).join(' · ')));
-  if (item.metadata?.originalTitle && item.metadata.originalTitle !== title)
+  if (hint) copy.append(el('small', 'match-hint', hint));
+  else if (item.metadata?.originalTitle && item.metadata.originalTitle !== title)
     copy.append(el('small', '', item.metadata.originalTitle));
   const actions = el('div', 'search-actions');
   if (existing) {
@@ -141,7 +142,8 @@ function render() {
           : 'Your saved titles will appear here.'
       )
     );
-  catalog.replaceChildren(...hits.map((e) => row(e, true)));
+  const hints = catalogHints(hits);
+  catalog.replaceChildren(...hits.map((e) => row(e, true, hints.get(e))));
   if (identity) {
     const result = [...dialog.querySelectorAll('[data-search-identity]')].find(
       (e) => e.dataset.searchIdentity === identity

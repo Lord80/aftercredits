@@ -225,7 +225,7 @@
                 <div>
                   <svg class="icon"><use href="#film" /></svg><strong id="total">00</strong>
                 </div>
-                <span>Titles watched</span>
+                <span id="total-label">Titles watched</span>
               </div>
               <div class="stat">
                 <div>
@@ -754,6 +754,7 @@
               <div class="mode-switch" role="group" aria-label="Entry method">
                 <button type="button" id="lookup-mode">Search TMDB</button>
                 <button type="button" id="manual-mode">Enter manually</button>
+                <span id="log-confirmation" role="status"></span>
               </div>
               <p id="connection-note" class="help" hidden>
                 TMDB search hasn’t been connected. You can save a title manually.
@@ -896,8 +897,11 @@
             View saved title
           </button>
           <div class="sheet-actions">
-            <button class="button secondary" type="button" data-dismiss>Cancel</button
-            ><button class="button primary" id="save" type="submit">Save title</button>
+            <button class="button secondary" type="button" data-dismiss>Cancel</button>
+            <button class="button primary" id="save" type="submit">Save title</button>
+            <button class="button secondary" id="save-another" type="submit" hidden>
+              Save &amp; Add Another
+            </button>
           </div>
         </div>
       </form>

@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { search, details, validatedItem } from '../js/catalog.js';
+import { catalogHints } from '../js/views.js';
 
 const item = {
   tmdbId: 77,
@@ -32,6 +33,36 @@ test('catalog search validates every hit and preserves usable matches in a mixed
     response = { results: [invalid] };
     await assert.rejects(search('movie', 'morning'), /unreadable response/);
   }
+});
+
+test('catalog search deduplicates identities and disambiguates only matching title, year and type', async (t) => {
+  const alternate = {
+    ...item,
+    tmdbId: 78,
+    metadata: { ...item.metadata, originalTitle: '朝', releaseDate: '2024-04-01' },
+  };
+  const remake = { ...item, tmdbId: 79, metadata: { ...item.metadata, releaseDate: '2025-02-28' } };
+  const fetch = t.mock.method(globalThis, 'fetch', async () =>
+    Response.json({ results: [item, alternate, item, remake] })
+  );
+  const hits = await search('movie', 'morning');
+  assert.deepEqual(hits, [item, alternate, remake]);
+  const series = { ...item, mediaType: 'tv' };
+  const hints = catalogHints([...hits, series]);
+  assert.equal(hints.size, 2);
+  assert.match(hints.get(hits[0]), /2024/);
+  assert.match(hints.get(hits[1]), /朝/);
+  assert.equal(fetch.mock.callCount(), 1);
+});
+
+test('matching catalog facts fall back to short overviews and finally distinct IDs', () => {
+  const same = { ...item, tmdbId: 78 };
+  const other = { ...item, tmdbId: 79, metadata: { ...item.metadata, overview: '雪'.repeat(200) } };
+  const hints = catalogHints([item, same, other]);
+  assert.match(hints.get(item), /TMDB 77/);
+  assert.match(hints.get(same), /TMDB 78/);
+  assert.match(hints.get(other), /雪…$/);
+  assert.ok(hints.get(other).length < 150);
 });
 
 test('catalog search distinguishes an empty page from invalid or oversized payloads', async (t) => {

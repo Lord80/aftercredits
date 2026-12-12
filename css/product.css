@@ -165,7 +165,7 @@ body[data-page] {
   align-items: center;
   gap: 6px;
   font-size: 10px;
-  color: var(--product-muted);
+  color: #304f59;
   text-decoration: none;
   max-width: 125px;
   min-height: 44px;
@@ -635,7 +635,12 @@ body[data-page='watchlist'] #journal-shelves {
   display: none;
 }
 .route-view .gallery :is(.empty, .no-match) {
-  color: var(--product-ink);
+  color: #193942;
+}
+@media (max-width: 620px) {
+  .route-view .gallery:has(.empty, .no-match) {
+    padding: 6px 8px;
+  }
 }
 .route-view .opening {
   margin: 0 0 30px;

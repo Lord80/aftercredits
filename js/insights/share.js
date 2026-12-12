@@ -1,3 +1,5 @@
+import { counted } from '../counts.js';
+
 // Canvas draws only the aggregate whitelist supplied by shareSummary.
 export async function downloadCard(data, checkScope = () => {}) {
   const canvas = document.createElement('canvas');
@@ -57,10 +59,10 @@ export async function downloadCard(data, checkScope = () => {}) {
   ctx.lineTo(970, 620);
   ctx.stroke();
   const stats = [
-    [data.total, 'TITLES WATCHED'],
+    [data.total, data.total === 1 ? 'TITLE WATCHED' : 'TITLES WATCHED'],
     [data.average === null ? '—' : data.average.toFixed(1), 'AVERAGE / 10'],
-    [data.favorites, 'FAVORITES'],
-    [data.languages, 'ORIGINAL LANGUAGES'],
+    [data.favorites, data.favorites === 1 ? 'FAVORITE' : 'FAVORITES'],
+    [data.languages, data.languages === 1 ? 'ORIGINAL LANGUAGE' : 'ORIGINAL LANGUAGES'],
   ];
   for (const [i, [value, label]] of stats.entries()) {
     const x = 110 + (i % 2) * 450,
@@ -71,10 +73,14 @@ export async function downloadCard(data, checkScope = () => {}) {
     ctx.fillText(label, x, top + 37);
   }
   ctx.font = '24px "DM Sans", sans-serif';
-  ctx.fillText(data.movie + ' movies · ' + data.tv + ' TV series', 110, 1050);
+  ctx.fillText(counted(data.movie, 'movie') + ' · ' + data.tv + ' TV series', 110, 1050);
   ctx.font = '18px "DM Sans", sans-serif';
   ctx.fillText(
-    data.dated + ' of ' + data.archiveTotal + ' watched titles have recorded viewing dates.',
+    'Viewing dates recorded for ' +
+      data.dated +
+      ' of ' +
+      counted(data.archiveTotal, 'watched title') +
+      '.',
     110,
     1100
   );
